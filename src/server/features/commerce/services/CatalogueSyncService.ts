@@ -10,7 +10,10 @@ import {
   IntegrationSyncRepository,
   isSyncDue,
 } from "../repositories/IntegrationSyncRepository";
-import { catalogueProviderFor } from "../providers/catalogueProviders";
+import {
+  catalogueProviderFor,
+  type CataloguePage,
+} from "../providers/catalogueProviders";
 
 const UNSUPPORTED = "This provider does not support catalogue sync.";
 const PAGE_SIZE = 50;
@@ -214,20 +217,15 @@ async function runSync(organizationId: string, connectionId: string) {
       });
 
     for (let pageIndex = 0; pageIndex < PAGES_PER_RUN; pageIndex += 1) {
-      const {
-        drafts,
-        sourceItemCount,
-        nextCursor,
-        done,
-        rewriteProductUrlOrigin,
-        wooVariationGroups,
-      } = await provider.fetchPage(
+      const result = await provider.fetchPage(
         connection,
         cursor,
         isWoo ? WOO_PAGE_SIZE : PAGE_SIZE,
         modifiedAfter,
         wooDeadline ? boundedFetch : undefined,
       );
+      const { sourceItemCount, nextCursor, done, rewriteProductUrlOrigin } =
+        result;
       // A Shopify product can legitimately have no variant rows. Completion
       // is about source products, not the number of rows they expand into.
       if (sourceItemCount === 0) break;
@@ -251,80 +249,20 @@ async function runSync(organizationId: string, connectionId: string) {
         syncedCount: baseCount + synced,
       } satisfies Parameters<typeof saveState>[0];
       if (!(await saveState(checkpoint))) return null;
+      const renewLease = async () =>
+        !lease ||
+        Date.now() - leaseRenewedAt <= 30_000 ||
+        Boolean(await saveState(checkpoint));
 
-      // Scoped to the page it belongs to. Sharing one array across pages and
-      // clearing it after each apply hands the repository a reference that is
-      // emptied out from under it.
-      const movements: StockMovementDraft[] = [];
-      const parentIds = new Map<string, string>();
-
-      for (const draft of drafts) {
-        if (
-          lease &&
-          Date.now() - leaseRenewedAt > 30_000 &&
-          !(await saveState(checkpoint))
-        )
-          return null;
-        const parentProductId = draft.parentExternalId
-          ? parentIds.get(draft.parentExternalId)
-          : undefined;
-        if (draft.parentExternalId && !parentProductId)
-          throw new Error("WooCommerce variation parent was not saved.");
-        const row = await CommerceRepository.upsertExternalProduct(
-          organizationId,
-          {
-            externalSource: connection.providerKey,
-            externalId: draft.externalId,
-            ...(parentProductId ? { parentProductId } : {}),
-            ...(draft.status ? { status: draft.status } : {}),
-            name: draft.name,
-            sku: draft.sku,
-            description: draft.description,
-            category: draft.category,
-            salePriceMinor: draft.salePriceMinor,
-            productUrl: draft.productUrl,
-          },
-        );
-        if (row && !draft.parentExternalId && wooVariationGroups)
-          parentIds.set(draft.externalId, row.id);
-        // Null means the store does not track stock for this item, which is a
-        // different answer from zero and must not be reconciled to it.
-        if (!row || draft.stockTarget === null) continue;
-        const delta = await InventoryRepository.reconcileToQuantity(
-          organizationId,
-          row.id,
-          draft.stockTarget,
-        );
-        if (delta === null) continue;
-        movements.push({
-          productId: row.id,
-          movementType: "adjustment",
-          quantityDelta: delta,
-          reason: "Catalogue sync",
-        });
-      }
-
-      // Stock is applied per page for the same reason as the checkpoint: work
-      // that is not durable when the process dies has to be redone.
       if (
-        lease &&
-        Date.now() - leaseRenewedAt > 30_000 &&
-        !(await saveState(checkpoint))
+        !(await savePage(
+          organizationId,
+          connection.providerKey,
+          result,
+          renewLease,
+        ))
       )
         return null;
-      if (movements.length > 0) {
-        await InventoryRepository.applyMovements(organizationId, movements);
-      }
-      for (const group of wooVariationGroups ?? []) {
-        const parentId = parentIds.get(group.parentId);
-        if (!parentId)
-          throw new Error("WooCommerce variation group was not saved.");
-        await CommerceRepository.archiveWooVariationGroup(
-          organizationId,
-          parentId,
-          group.activeIds,
-        );
-      }
 
       // Progress is measured in provider products. Shopify can turn one
       // product into several variant rows, so counting drafts made a page of
@@ -385,6 +323,75 @@ async function runSync(organizationId: string, connectionId: string) {
       }),
     );
   }
+}
+
+async function savePage(
+  organizationId: string,
+  providerKey: string,
+  { drafts, wooVariationGroups }: CataloguePage,
+  renewLease: () => Promise<boolean>,
+) {
+  // Scoped to the page it belongs to. Sharing one array across pages and
+  // clearing it after each apply hands the repository a reference that is
+  // emptied out from under it.
+  const movements: StockMovementDraft[] = [];
+  const parentIds = new Map<string, string>();
+
+  for (const draft of drafts) {
+    if (!(await renewLease())) return false;
+    const parentProductId = draft.parentExternalId
+      ? parentIds.get(draft.parentExternalId)
+      : undefined;
+    if (draft.parentExternalId && !parentProductId)
+      throw new Error("WooCommerce variation parent was not saved.");
+    const row = await CommerceRepository.upsertExternalProduct(organizationId, {
+      externalSource: providerKey,
+      externalId: draft.externalId,
+      ...(parentProductId ? { parentProductId } : {}),
+      ...(draft.status ? { status: draft.status } : {}),
+      name: draft.name,
+      sku: draft.sku,
+      description: draft.description,
+      category: draft.category,
+      salePriceMinor: draft.salePriceMinor,
+      productUrl: draft.productUrl,
+    });
+    if (row && !draft.parentExternalId && wooVariationGroups)
+      parentIds.set(draft.externalId, row.id);
+    // Null means the store does not track stock for this item, which is a
+    // different answer from zero and must not be reconciled to it.
+    if (!row || draft.stockTarget === null) continue;
+    const delta = await InventoryRepository.reconcileToQuantity(
+      organizationId,
+      row.id,
+      draft.stockTarget,
+    );
+    if (delta === null) continue;
+    movements.push({
+      productId: row.id,
+      movementType: "adjustment",
+      quantityDelta: delta,
+      reason: "Catalogue sync",
+    });
+  }
+
+  // Stock is applied per page for the same reason as the checkpoint: work
+  // that is not durable when the process dies has to be redone.
+  if (!(await renewLease())) return false;
+  if (movements.length > 0) {
+    await InventoryRepository.applyMovements(organizationId, movements);
+  }
+  for (const group of wooVariationGroups ?? []) {
+    const parentId = parentIds.get(group.parentId);
+    if (!parentId)
+      throw new Error("WooCommerce variation group was not saved.");
+    await CommerceRepository.archiveWooVariationGroup(
+      organizationId,
+      parentId,
+      group.activeIds,
+    );
+  }
+  return true;
 }
 
 /**

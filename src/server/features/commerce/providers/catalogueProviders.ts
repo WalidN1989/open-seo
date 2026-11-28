@@ -27,7 +27,7 @@ type CatalogueDraft = {
   stockTarget: number | null;
 };
 
-type CataloguePage = {
+export type CataloguePage = {
   drafts: CatalogueDraft[];
   wooVariationGroups?: { parentId: string; activeIds: string[] }[];
   /** Provider products consumed, distinct from rows/variants produced. */
