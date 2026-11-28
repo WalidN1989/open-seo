@@ -312,25 +312,20 @@ function ConfigForm({
           }
         />
       </Field>
-      {channel === "email" ? (
-        <Field
-          label="Hand-off message"
-          hint="Sent once when an escalation keyword matches."
-        >
-          <input
-            className={input}
-            value={form.handoffMessage}
-            onChange={(event) =>
-              set("handoffMessage", event.currentTarget.value)
-            }
-          />
-        </Field>
-      ) : (
-        <p className="text-sm text-base-content/60">
-          On handoff, one acknowledgement confirms that the request is saved.
-          Automated replies then pause while a person reviews it.
-        </p>
-      )}
+      <Field
+        label="Hand-off message"
+        hint={
+          channel === "whatsapp"
+            ? "Sent once when automated replies pause for a person. Include the number customers should call."
+            : "Sent once when an escalation keyword matches."
+        }
+      >
+        <input
+          className={input}
+          value={form.handoffMessage}
+          onChange={(event) => set("handoffMessage", event.currentTarget.value)}
+        />
+      </Field>
 
       <section className="rounded-xl border border-base-300 p-4">
         <div className="mb-2 flex items-center gap-2">

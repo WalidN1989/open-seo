@@ -20,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   applyMovements: vi.fn(),
   fetchStoreHealth: vi.fn(),
   fetchProductPage: vi.fn(),
+  fetchProductVariations: vi.fn(),
+  archiveWooVariationGroup: vi.fn(),
+  claimWooCatalogue: vi.fn(),
 }));
 
 vi.mock(
@@ -35,10 +38,19 @@ vi.mock("../repositories/IntegrationSyncRepository", () => ({
     setSyncState: mocks.setSyncState,
     setSchedule: mocks.setSchedule,
     listDueSyncs: mocks.listDueSyncs,
+    claimWooCatalogue: mocks.claimWooCatalogue,
+    saveWooCatalogueState: (
+      org: string,
+      id: string,
+      values: Record<string, unknown>,
+    ) => mocks.setSyncState(org, id, values),
   },
 }));
 vi.mock("../repositories/CommerceRepository", () => ({
-  CommerceRepository: { upsertExternalProduct: mocks.upsertExternalProduct },
+  CommerceRepository: {
+    upsertExternalProduct: mocks.upsertExternalProduct,
+    archiveWooVariationGroup: mocks.archiveWooVariationGroup,
+  },
 }));
 vi.mock("../repositories/InventoryRepository", () => ({
   InventoryRepository: {
@@ -56,6 +68,7 @@ vi.mock("../providers/woocommerce", async () => {
     ...actual,
     fetchStoreHealth: mocks.fetchStoreHealth,
     fetchProductPage: mocks.fetchProductPage,
+    fetchProductVariations: mocks.fetchProductVariations,
   };
 });
 
@@ -88,12 +101,18 @@ beforeEach(() => {
   mocks.requireAccess.mockResolvedValue(undefined);
   mocks.getConnection.mockResolvedValue(CONNECTION);
   mocks.setSyncState.mockImplementation(
-    (_org: string, _id: string, values: Record<string, unknown>) => values,
+    (_org: string, _id: string, values: Record<string, unknown>) => ({
+      ...values,
+      updatedAt: "2026-11-01T00:00:00Z",
+    }),
   );
   mocks.upsertExternalProduct.mockResolvedValue({ id: "product_1" });
   mocks.reconcileToQuantity.mockResolvedValue(null);
   mocks.applyMovements.mockResolvedValue(undefined);
   mocks.fetchProductPage.mockResolvedValue([]);
+  mocks.claimWooCatalogue.mockResolvedValue({
+    updatedAt: "2026-11-01T00:00:00Z",
+  });
 });
 
 describe("price conversion", () => {
@@ -382,19 +401,117 @@ describe("a catalogue too large for one request", () => {
       ORG,
       CONNECTION.id,
       expect.objectContaining({ syncStatus: "queued", syncCursor: 0 }),
+      CONNECTION,
     );
   });
 });
 
 describe("full resync", () => {
-  it("asks only for recent changes on a scheduled run", async () => {
+  it("does no provider work when a different WooCommerce run owns the claim", async () => {
+    mocks.claimWooCatalogue.mockResolvedValue(false);
+    await CatalogueSyncService.runSync(ORG, CONNECTION.id);
+    expect(mocks.fetchProductPage).not.toHaveBeenCalled();
+    expect(mocks.upsertExternalProduct).not.toHaveBeenCalled();
+  });
+
+  it("reactivates a product converted to simple and archives its old variations", async () => {
+    mocks.fetchProductPage.mockResolvedValueOnce([
+      wooProduct({ type: "simple", status: "publish" }),
+    ]);
+    await CatalogueSyncService.runSync(ORG, CONNECTION.id);
+    expect(mocks.upsertExternalProduct).toHaveBeenCalledWith(
+      ORG,
+      expect.objectContaining({ externalId: "101", status: "active" }),
+    );
+    expect(mocks.archiveWooVariationGroup).toHaveBeenCalledWith(
+      ORG,
+      "product_1",
+      [],
+    );
+    expect(mocks.fetchProductVariations).not.toHaveBeenCalled();
+  });
+
+  it("revisits WooCommerce products even if only a variation changed", async () => {
     mocks.getConnection.mockResolvedValue({
       ...CONNECTION,
       lastSyncedAt: "2026-08-01T00:00:00.000Z",
       fullResync: false,
     });
     await CatalogueSyncService.runSync(ORG, CONNECTION.id);
-    expect(mocks.fetchProductPage.mock.calls[0][3]).toEqual(expect.any(String));
+    expect(mocks.fetchProductPage.mock.calls[0][3]).toBeNull();
+  });
+
+  it("links the single and five-pack as separate offers with their own prices and stock", async () => {
+    mocks.fetchProductPage.mockResolvedValueOnce([
+      wooProduct({ type: "variable", price: "1080" }),
+    ]);
+    const variation = {
+      status: "publish",
+      manage_stock: true,
+      stock_status: "instock",
+    };
+    mocks.fetchProductVariations.mockResolvedValueOnce([
+      {
+        ...variation,
+        id: 301,
+        sku: "SINGLE",
+        price: "1080",
+        stock_quantity: 3,
+        attributes: [
+          { name: "Size", option: "L-XL" },
+          { name: "Pack", option: "Single" },
+        ],
+      },
+      {
+        ...variation,
+        id: 302,
+        sku: "FIVE-XL",
+        price: "1830",
+        stock_quantity: 2,
+        attributes: [
+          { name: "Size", option: "XL-XXL" },
+          { name: "Pack", option: "Pack of 5" },
+        ],
+      },
+      {
+        ...variation,
+        id: 303,
+        status: "private",
+        price: "1080",
+        stock_quantity: 5,
+        attributes: [],
+      },
+    ]);
+    mocks.upsertExternalProduct
+      .mockResolvedValueOnce({ id: "parent" })
+      .mockResolvedValueOnce({ id: "single" })
+      .mockResolvedValueOnce({ id: "five" });
+    await CatalogueSyncService.runSync(ORG, CONNECTION.id);
+    expect(mocks.upsertExternalProduct).toHaveBeenCalledTimes(3);
+    expect(mocks.upsertExternalProduct).toHaveBeenNthCalledWith(
+      1,
+      ORG,
+      expect.objectContaining({
+        externalId: "101",
+        status: "archived",
+      }),
+    );
+    expect(mocks.upsertExternalProduct).toHaveBeenNthCalledWith(
+      3,
+      ORG,
+      expect.objectContaining({
+        externalId: "302",
+        parentProductId: "parent",
+        salePriceMinor: 183000,
+        name: expect.stringContaining("Size: XL-XXL / Pack: Pack of 5"),
+        status: "active",
+      }),
+    );
+    expect(mocks.reconcileToQuantity).toHaveBeenCalledWith(ORG, "five", 2);
+    expect(mocks.archiveWooVariationGroup).toHaveBeenCalledWith(ORG, "parent", [
+      "301",
+      "302",
+    ]);
   });
 
   it("ignores the incremental filter when a full resync was asked for", async () => {
@@ -442,6 +559,7 @@ describe("full resync", () => {
       ORG,
       CONNECTION.id,
       expect.objectContaining({ fullResync: true, syncCursor: 0 }),
+      CONNECTION,
     );
   });
 });

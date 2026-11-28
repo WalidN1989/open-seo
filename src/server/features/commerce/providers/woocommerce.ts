@@ -81,6 +81,7 @@ const wooProductSchema = z.object({
   regular_price: z.string().nullable().optional(),
   stock_quantity: z.number().nullable().optional(),
   manage_stock: z.boolean().optional(),
+  type: z.string().optional(),
   status: z.string().optional(),
   permalink: z.string().nullable().optional(),
   categories: z
@@ -88,6 +89,43 @@ const wooProductSchema = z.object({
     .optional()
     .default([]),
 });
+
+const wooVariationSchema = z.object({
+  id: z.number().int().positive(),
+  sku: z.string().nullable().optional(),
+  status: z.string(),
+  price: z.string(),
+  stock_status: z.string(),
+  stock_quantity: z.number().nullable(),
+  manage_stock: z.union([z.boolean(), z.literal("parent")]),
+  attributes: z.array(z.object({ name: z.string(), option: z.string() })),
+});
+
+export async function fetchProductVariations(
+  connection: IntegrationRecord,
+  productId: number,
+  fetcher: typeof fetch = fetch,
+) {
+  const variations: z.infer<typeof wooVariationSchema>[] = [];
+  for (let page = 1; ; page += 1) {
+    const response = await request(
+      connection,
+      `/wp-json/wc/v3/products/${productId}/variations`,
+      new URLSearchParams({
+        page: String(page),
+        per_page: "100",
+        orderby: "id",
+        order: "asc",
+      }),
+      fetcher,
+    );
+    const rows = z.array(wooVariationSchema).parse(await response.json());
+    variations.push(...rows);
+    const totalPages = Number(response.headers.get("x-wp-totalpages"));
+    if (rows.length < 100 || (totalPages > 0 && page >= totalPages))
+      return variations;
+  }
+}
 
 function storeUrl(baseUrl: string, path: string, params: URLSearchParams) {
   const url = new URL(path, baseUrl);

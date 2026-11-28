@@ -3,6 +3,7 @@ import type { generateWhatsappAiReply } from "../providers/whatsapp-ai";
 import { OrderService } from "@/server/features/commerce/services/OrderService";
 import { WhatsappReplyControlRepository as Control } from "../repositories/WhatsappReplyControlRepository";
 import { WhatsappHandoffService } from "./WhatsappHandoffService";
+import { DEFAULT_HANDOFF_MESSAGE } from "./WhatsappAssistantService";
 
 export async function applyActions(
   organizationId: string,
@@ -38,7 +39,11 @@ export async function handoffFromActions(
   actions: NonNullable<
     Awaited<ReturnType<typeof generateWhatsappAiReply>>
   >["actions"],
-  context: { body: string; verificationRequired: boolean },
+  context: {
+    body: string;
+    verificationRequired: boolean;
+    handoffMessage?: string | null;
+  },
 ) {
   const { body, verificationRequired } = context;
   const handoff = actions.find((action) => action.name === "flag_for_team");
@@ -56,11 +61,19 @@ export async function handoffFromActions(
       : typeof order?.input.summary === "string"
         ? order.input.summary.trim().slice(0, 600)
         : body.slice(0, 600);
-  const acknowledgement = verificationRequired
-    ? "I couldn't match this order to your WhatsApp number. I've saved the enquiry here for staff to verify ownership and help you; I can't confirm another number's order details."
-    : order
-      ? "I've saved your request for staff review here. This is a request, not a confirmed order; the team still needs to confirm item prices, delivery charges and availability before you commit."
-      : null;
+  const custom = context.handoffMessage?.trim();
+  const acknowledgement =
+    custom && custom !== DEFAULT_HANDOFF_MESSAGE
+      ? verificationRequired
+        ? `I couldn't match this order to your WhatsApp number, so I can't share its details. ${custom}`
+        : order
+          ? `Your order request still needs confirmation. ${custom}`
+          : null
+      : verificationRequired
+        ? "I couldn't match this order to your WhatsApp number. I've saved the enquiry here for staff to verify ownership and help you; I can't confirm another number's order details."
+        : order
+          ? "I've saved your request for staff review here. This is a request, not a confirmed order; the team still needs to confirm item prices, delivery charges and availability before you commit."
+          : null;
   await WhatsappHandoffService.start(
     organizationId,
     conversationId,

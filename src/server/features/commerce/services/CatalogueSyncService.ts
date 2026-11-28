@@ -6,11 +6,15 @@ import {
   InventoryRepository,
   type StockMovementDraft,
 } from "../repositories/InventoryRepository";
-import { IntegrationSyncRepository } from "../repositories/IntegrationSyncRepository";
+import {
+  IntegrationSyncRepository,
+  isSyncDue,
+} from "../repositories/IntegrationSyncRepository";
 import { catalogueProviderFor } from "../providers/catalogueProviders";
 
 const UNSUPPORTED = "This provider does not support catalogue sync.";
 const PAGE_SIZE = 50;
+const WOO_PAGE_SIZE = 10;
 /**
  * Pages per run. A catalogue of a few thousand products cannot be fetched,
  * upserted and stock-reconciled inside one request, so a run stops at a page
@@ -77,16 +81,27 @@ async function queueSync(
     "integrations",
     "manage",
   );
-  await requireConnection(organizationId, connectionId);
+  const connection = await requireConnection(organizationId, connectionId);
+  if (
+    connection.providerKey === "woocommerce" &&
+    connection.syncStatus === "running" &&
+    !isSyncDue(connection, Date.now())
+  )
+    return stripCredentials(connection);
   return stripCredentials(
-    await IntegrationSyncRepository.setSyncState(organizationId, connectionId, {
-      syncStatus: "queued",
-      syncError: null,
-      // Pressing the button means "refresh everything", so a fresh pass starts
-      // at page one and ignores the incremental filter.
-      syncCursor: 0,
-      fullResync: true,
-    }),
+    (await IntegrationSyncRepository.setSyncState(
+      organizationId,
+      connectionId,
+      {
+        syncStatus: "queued",
+        syncError: null,
+        // Pressing the button means "refresh everything", so a fresh pass starts
+        // at page one and ignores the incremental filter.
+        syncCursor: 0,
+        fullResync: true,
+      },
+      connection.providerKey === "woocommerce" ? connection : undefined,
+    )) ?? connection,
   );
 }
 
@@ -131,24 +146,57 @@ async function runSync(organizationId: string, connectionId: string) {
   // requireConnection already refused a provider with no adapter.
   const provider = catalogueProviderFor(connection.providerKey);
   if (!provider) throw new AppError("VALIDATION_ERROR", UNSUPPORTED);
-  await IntegrationSyncRepository.setSyncState(organizationId, connectionId, {
-    syncStatus: "running",
-    syncError: null,
-  });
+  const isWoo = connection.providerKey === "woocommerce";
+  const claim = isWoo
+    ? await IntegrationSyncRepository.claimWooCatalogue(connection)
+    : null;
+  if (isWoo && !claim) return stripCredentials(connection);
+  let lease = claim?.updatedAt;
+  let leaseRenewedAt = Date.now();
+  if (!isWoo) {
+    await IntegrationSyncRepository.setSyncState(organizationId, connectionId, {
+      syncStatus: "running",
+      syncError: null,
+    });
+  }
+  async function saveState(
+    input: Parameters<typeof IntegrationSyncRepository.setSyncState>[2],
+  ) {
+    if (!lease)
+      return IntegrationSyncRepository.setSyncState(
+        organizationId,
+        connectionId,
+        input,
+      );
+    const row = await IntegrationSyncRepository.saveWooCatalogueState(
+      organizationId,
+      connectionId,
+      input,
+      lease,
+    );
+    if (row) {
+      lease = row.updatedAt;
+      leaseRenewedAt = Date.now();
+    }
+    return row;
+  }
 
+  const wooDeadline = isWoo ? AbortSignal.timeout(90_000) : undefined;
+  const startCursor = connection.syncCursor || provider.initialCursor;
+  let cursor = startCursor;
   try {
-    // Incremental after the first run: ask only for what changed. A full
-    // resync overrides that, which is how a newly added field reaches products
-    // the store itself has not touched since they were first imported.
+    // WooCommerce child edits need not update the parent modified timestamp.
+    // Revisit every parent on each pass to catch variation-only changes.
     const modifiedAfter =
-      connection.lastSyncedAt && !connection.fullResync
+      connection.providerKey !== "woocommerce" &&
+      connection.lastSyncedAt &&
+      !connection.fullResync
         ? new Date(
             new Date(connection.lastSyncedAt).getTime() - 5 * 60_000,
           ).toISOString()
         : null;
 
     let synced = 0;
-    const startCursor = connection.syncCursor || provider.initialCursor;
     // A run that starts at the provider's first cursor is a fresh pass, so the running total
     // restarts rather than accumulating across syncs forever.
     const baseCount =
@@ -156,7 +204,14 @@ async function runSync(organizationId: string, connectionId: string) {
         ? 0
         : (connection.syncedCount ?? 0);
     let finished = true;
-    let cursor = startCursor;
+    const boundedFetch: typeof fetch = (input, init) =>
+      fetch(input, {
+        ...init,
+        signal:
+          wooDeadline && init?.signal
+            ? AbortSignal.any([wooDeadline, init.signal])
+            : (wooDeadline ?? init?.signal),
+      });
 
     for (let pageIndex = 0; pageIndex < PAGES_PER_RUN; pageIndex += 1) {
       const {
@@ -165,11 +220,13 @@ async function runSync(organizationId: string, connectionId: string) {
         nextCursor,
         done,
         rewriteProductUrlOrigin,
+        wooVariationGroups,
       } = await provider.fetchPage(
         connection,
         cursor,
-        PAGE_SIZE,
+        isWoo ? WOO_PAGE_SIZE : PAGE_SIZE,
         modifiedAfter,
+        wooDeadline ? boundedFetch : undefined,
       );
       // A Shopify product can legitimately have no variant rows. Completion
       // is about source products, not the number of rows they expand into.
@@ -187,28 +244,39 @@ async function runSync(organizationId: string, connectionId: string) {
       // dies part-way used to leave the cursor untouched and start again from
       // page one on every retry, so a catalogue larger than one run could
       // never finish — it re-imported the same first pages forever.
-      await IntegrationSyncRepository.setSyncState(
-        organizationId,
-        connectionId,
-        {
-          syncStatus: "running",
-          syncError: null,
-          syncCursor: cursor,
-          syncedCount: baseCount + synced,
-        },
-      );
+      const checkpoint = {
+        syncStatus: "running",
+        syncError: null,
+        syncCursor: cursor,
+        syncedCount: baseCount + synced,
+      } satisfies Parameters<typeof saveState>[0];
+      if (!(await saveState(checkpoint))) return null;
 
       // Scoped to the page it belongs to. Sharing one array across pages and
       // clearing it after each apply hands the repository a reference that is
       // emptied out from under it.
       const movements: StockMovementDraft[] = [];
+      const parentIds = new Map<string, string>();
 
       for (const draft of drafts) {
+        if (
+          lease &&
+          Date.now() - leaseRenewedAt > 30_000 &&
+          !(await saveState(checkpoint))
+        )
+          return null;
+        const parentProductId = draft.parentExternalId
+          ? parentIds.get(draft.parentExternalId)
+          : undefined;
+        if (draft.parentExternalId && !parentProductId)
+          throw new Error("WooCommerce variation parent was not saved.");
         const row = await CommerceRepository.upsertExternalProduct(
           organizationId,
           {
             externalSource: connection.providerKey,
             externalId: draft.externalId,
+            ...(parentProductId ? { parentProductId } : {}),
+            ...(draft.status ? { status: draft.status } : {}),
             name: draft.name,
             sku: draft.sku,
             description: draft.description,
@@ -217,6 +285,8 @@ async function runSync(organizationId: string, connectionId: string) {
             productUrl: draft.productUrl,
           },
         );
+        if (row && !draft.parentExternalId && wooVariationGroups)
+          parentIds.set(draft.externalId, row.id);
         // Null means the store does not track stock for this item, which is a
         // different answer from zero and must not be reconciled to it.
         if (!row || draft.stockTarget === null) continue;
@@ -236,8 +306,24 @@ async function runSync(organizationId: string, connectionId: string) {
 
       // Stock is applied per page for the same reason as the checkpoint: work
       // that is not durable when the process dies has to be redone.
+      if (
+        lease &&
+        Date.now() - leaseRenewedAt > 30_000 &&
+        !(await saveState(checkpoint))
+      )
+        return null;
       if (movements.length > 0) {
         await InventoryRepository.applyMovements(organizationId, movements);
+      }
+      for (const group of wooVariationGroups ?? []) {
+        const parentId = parentIds.get(group.parentId);
+        if (!parentId)
+          throw new Error("WooCommerce variation group was not saved.");
+        await CommerceRepository.archiveWooVariationGroup(
+          organizationId,
+          parentId,
+          group.activeIds,
+        );
       }
 
       // Progress is measured in provider products. Shopify can turn one
@@ -246,6 +332,10 @@ async function runSync(organizationId: string, connectionId: string) {
       synced += sourceItemCount;
       if (done) break;
       cursor = nextCursor;
+      if (wooDeadline?.aborted) {
+        finished = false;
+        break;
+      }
       if (pageIndex === PAGES_PER_RUN - 1) finished = false;
     }
 
@@ -254,32 +344,24 @@ async function runSync(organizationId: string, connectionId: string) {
       // Partway through. Re-queue at the provider's opaque next cursor. In
       // Shopify this is a large product id, not a sequential page number.
       return stripCredentials(
-        await IntegrationSyncRepository.setSyncState(
-          organizationId,
-          connectionId,
-          {
-            syncStatus: "queued",
-            syncError: null,
-            syncCursor: cursor,
-            syncedCount: syncedTotal,
-          },
-        ),
+        await saveState({
+          syncStatus: "queued",
+          syncError: null,
+          syncCursor: cursor,
+          syncedCount: syncedTotal,
+        }),
       );
     }
 
     return stripCredentials(
-      await IntegrationSyncRepository.setSyncState(
-        organizationId,
-        connectionId,
-        {
-          syncStatus: "idle",
-          syncError: null,
-          syncedCount: syncedTotal,
-          syncCursor: 0,
-          fullResync: false,
-          lastSyncedAt: new Date().toISOString(),
-        },
-      ),
+      await saveState({
+        syncStatus: "idle",
+        syncError: null,
+        syncedCount: syncedTotal,
+        syncCursor: 0,
+        fullResync: false,
+        lastSyncedAt: new Date().toISOString(),
+      }),
     );
   } catch (error) {
     const cause =
@@ -287,24 +369,20 @@ async function runSync(organizationId: string, connectionId: string) {
         ? error.cause.message
         : null;
     return stripCredentials(
-      await IntegrationSyncRepository.setSyncState(
-        organizationId,
-        connectionId,
-        {
-          syncStatus: "error",
-          syncCursor: 0,
-          fullResync: false,
-          // Drizzle's top-level message is usually only the SQL statement;
-          // Postgres puts the actionable constraint or column failure in the
-          // nested cause. Persist that safe database message so operators can
-          // diagnose a real store import without container-log access.
-          syncError:
-            cause?.slice(0, 300) ??
-            (error instanceof Error
-              ? error.message.slice(0, 300)
-              : "Sync failed"),
-        },
-      ),
+      await saveState({
+        syncStatus: "error",
+        syncCursor: wooDeadline?.aborted ? cursor : 0,
+        fullResync: false,
+        // Drizzle's top-level message is usually only the SQL statement;
+        // Postgres puts the actionable constraint or column failure in the
+        // nested cause. Persist that safe database message so operators can
+        // diagnose a real store import without container-log access.
+        syncError:
+          cause?.slice(0, 300) ??
+          (error instanceof Error
+            ? error.message.slice(0, 300)
+            : "Sync failed"),
+      }),
     );
   }
 }
@@ -319,6 +397,15 @@ async function runDueSyncs(limit = 5) {
     await runSync(connection.organizationId, connection.id);
   }
   return { processed: due.length };
+}
+
+async function runScheduledWooCatalogue(connectionId: string) {
+  const connection =
+    await IntegrationSyncRepository.getScheduledWooCatalogue(connectionId);
+  if (!connection) return "missing";
+  if (!isSyncDue(connection, Date.now())) return "idle";
+  const result = await runSync(connection.organizationId, connection.id);
+  return result?.syncStatus ?? "error";
 }
 
 async function requireConnection(organizationId: string, connectionId: string) {
@@ -339,4 +426,5 @@ export const CatalogueSyncService = {
   setSchedule,
   runSync,
   runDueSyncs,
+  runScheduledWooCatalogue,
 };

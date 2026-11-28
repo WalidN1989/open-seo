@@ -106,3 +106,21 @@ It does not start a cron tier, quote follow-ups, catalogue sync or other paused
 jobs. Missing mail is mirrored using saved delta cursors without outbound replies.
 Inbox and Sent are maintained separately. Remove this runtime setting to disable
 the loop; no Railway or Neon service is involved.
+
+## Selected WooCommerce catalogue sync
+
+Set `WOOCOMMERCE_CATALOGUE_CONNECTION_ID` in Coolify to the existing
+WooCommerce integration connection UUID after release approval. The VPS bridge
+checks only that connection and uses its catalogue schedule in Integrations.
+Set it to **Check once a day**. A queued partial import is resumed promptly.
+This job reads the store catalogue independently of WooCommerce order sync.
+
+Verify **Last synced** changes after a scheduled pass, then check that a
+variable product has distinct size and pack offers in WhatsApp's price list.
+Set the customer-facing copy in **WhatsApp → Settings → AI configuration →
+Hand-off message**. Verify with a test conversation.
+
+Remove the runtime setting to stop scheduled passes. A prior image can be
+restored without a schema rollback. A catalogue pass archives parent and
+removed variation rows while preserving IDs. Use the pre-release database
+backup to recover catalogue and inventory data if an import needs reversal.

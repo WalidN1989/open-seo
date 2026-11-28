@@ -1,4 +1,5 @@
 import { startWooOrderSync } from "./woo-order-sync";
+import { startWooCatalogueSync } from "./woo-catalogue-sync";
 /**
  * The mailbox bridge: IMAP and SMTP for mailboxes a business already owns.
  *
@@ -663,4 +664,5 @@ void waitForServer().then(async () => {
   startMicrosoftMailSync();
   startCitypakSync();
   startWooOrderSync();
+  startWooCatalogueSync();
 });

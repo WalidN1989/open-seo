@@ -8,6 +8,7 @@ import {
   inArray,
   like,
   ne,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm";
@@ -277,6 +278,8 @@ async function upsertExternalProduct(
   input: {
     externalSource: string;
     externalId: string;
+    parentProductId?: string;
+    status?: "active" | "archived";
     name: string;
     sku: string;
     description: string | null;
@@ -336,11 +339,37 @@ async function upsertExternalProduct(
         salePriceMinor: input.salePriceMinor,
         productUrl: input.productUrl,
         itemType: input.itemType ?? "product",
+        ...(input.status ? { status: input.status } : {}),
+        ...(input.parentProductId
+          ? { parentProductId: input.parentProductId }
+          : {}),
         updatedAt: now,
       },
     })
     .returning();
   return row;
+}
+
+/** Preserve historical order links while removing obsolete WooCommerce offers from quoting. */
+async function archiveWooVariationGroup(
+  organizationId: string,
+  parentProductId: string,
+  activeIds: string[],
+) {
+  await db
+    .update(commerceProducts)
+    .set({ status: "archived", updatedAt: new Date().toISOString() })
+    .where(
+      and(
+        eq(commerceProducts.organizationId, organizationId),
+        eq(commerceProducts.externalSource, "woocommerce"),
+        eq(commerceProducts.status, "active"),
+        eq(commerceProducts.parentProductId, parentProductId),
+        activeIds.length
+          ? notInArray(commerceProducts.externalId, activeIds)
+          : undefined,
+      ),
+    );
 }
 
 /** Replace an integration's redirecting product-link origin in one query. */
@@ -368,6 +397,7 @@ async function rewriteExternalProductUrlOrigin(
 
 export const CommerceRepository = {
   upsertExternalProduct,
+  archiveWooVariationGroup,
   listProducts,
   getProduct,
   findProductBySku,

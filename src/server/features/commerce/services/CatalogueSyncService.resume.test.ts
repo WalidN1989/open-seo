@@ -31,6 +31,12 @@ vi.mock(
 vi.mock("../repositories/IntegrationSyncRepository", () => ({
   IntegrationSyncRepository: {
     getConnection: mocks.getConnection,
+    claimWooCatalogue: async () => ({ updatedAt: "2026-11-01T00:00:00Z" }),
+    saveWooCatalogueState: (
+      org: string,
+      id: string,
+      values: Record<string, unknown>,
+    ) => mocks.setSyncState(org, id, values),
     recordHealth: mocks.recordHealth,
     setSyncState: mocks.setSyncState,
     setSchedule: mocks.setSchedule,
@@ -86,7 +92,10 @@ beforeEach(() => {
   mocks.requireAccess.mockResolvedValue(undefined);
   mocks.getConnection.mockResolvedValue(CONNECTION);
   mocks.setSyncState.mockImplementation(
-    (_org: string, _id: string, values: Record<string, unknown>) => values,
+    (_org: string, _id: string, values: Record<string, unknown>) => ({
+      ...values,
+      updatedAt: "2026-11-01T00:00:00Z",
+    }),
   );
   mocks.upsertExternalProduct.mockResolvedValue({ id: "product_1" });
   mocks.reconcileToQuantity.mockResolvedValue(null);

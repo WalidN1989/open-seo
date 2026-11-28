@@ -53,6 +53,10 @@ async function setSyncState(
     syncCursor?: number;
     fullResync?: boolean;
   },
+  expected?: Pick<
+    typeof integrationConnections.$inferSelect,
+    "updatedAt" | "syncStatus"
+  >,
 ) {
   const [row] = await db
     .update(integrationConnections)
@@ -61,6 +65,12 @@ async function setSyncState(
       and(
         eq(integrationConnections.id, connectionId),
         eq(integrationConnections.organizationId, organizationId),
+        expected
+          ? eq(integrationConnections.updatedAt, expected.updatedAt)
+          : undefined,
+        expected
+          ? eq(integrationConnections.syncStatus, expected.syncStatus)
+          : undefined,
       ),
     )
     .returning();
@@ -98,6 +108,49 @@ async function setSchedule(
  * means the process went away — a deploy, a restart, a worker timeout.
  */
 const STALE_RUN_MS = 4 * 60_000;
+
+async function getScheduledWooCatalogue(connectionId: string) {
+  const [row] = await db
+    .select()
+    .from(integrationConnections)
+    .where(
+      and(
+        eq(integrationConnections.id, connectionId),
+        eq(integrationConnections.providerKey, "woocommerce"),
+        eq(integrationConnections.status, "connected"),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+async function claimWooCatalogue(
+  connection: typeof integrationConnections.$inferSelect,
+) {
+  if (connection.syncStatus === "running" && !isSyncDue(connection, Date.now()))
+    return null;
+  return setSyncState(
+    connection.organizationId,
+    connection.id,
+    {
+      syncStatus: "running",
+      syncError: null,
+    },
+    connection,
+  );
+}
+
+function saveWooCatalogueState(
+  organizationId: string,
+  connectionId: string,
+  input: Parameters<typeof setSyncState>[2],
+  updatedAt: string,
+) {
+  return setSyncState(organizationId, connectionId, input, {
+    updatedAt,
+    syncStatus: "running",
+  });
+}
 
 /**
  * Whether the scheduler should pick this connection up. Pure so the rules —
@@ -158,4 +211,7 @@ export const IntegrationSyncRepository = {
   setSyncState,
   setSchedule,
   listDueSyncs,
+  getScheduledWooCatalogue,
+  claimWooCatalogue,
+  saveWooCatalogueState,
 };

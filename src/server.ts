@@ -1,4 +1,6 @@
 import { WOO_ORDER_SYNC_PATH } from "@/shared/wooOrders";
+import { WOO_CATALOGUE_SYNC_PATH } from "@/shared/wooCatalogue";
+import { handleWooCatalogueSync } from "@/server/features/commerce/wooCatalogueSyncHandler";
 import { handleWooOrderSync } from "@/server/features/commerce/wooOrderSyncHandler";
 import { CITYPAK_SYNC_PATH } from "@/shared/citypak";
 import { handleCitypakSync } from "@/server/features/commerce/citypakSyncHandler";
@@ -183,6 +185,8 @@ function handleFetch(
   }
   if (pathname === WOO_ORDER_SYNC_PATH)
     return handleWooOrderSync(publicRequest);
+  if (pathname === WOO_CATALOGUE_SYNC_PATH)
+    return handleWooCatalogueSync(publicRequest);
   if (pathname === CITYPAK_SYNC_PATH) return handleCitypakSync(publicRequest);
   if (pathname === INTERNAL_CRON_PATH) {
     return handleInternalCronRequest(publicRequest, env);

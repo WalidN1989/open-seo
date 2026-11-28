@@ -100,9 +100,12 @@ export async function mirrorOrder(
         or(
           inArray(
             commerceProducts.externalId,
-            snapshot.lines.flatMap((line) =>
-              line.productId ? [line.productId] : [],
-            ),
+            snapshot.lines.flatMap((line) => [
+              ...(line.productId ? [line.productId] : []),
+              ...(source === "woocommerce" && line.variantId
+                ? [line.variantId]
+                : []),
+            ]),
           ),
           inArray(
             commerceProducts.sku,
@@ -112,9 +115,12 @@ export async function mirrorOrder(
       ),
     );
   const lines = snapshot.lines.map((line) => {
+    const wooVariantId = source === "woocommerce" ? line.variantId : null;
     const product =
-      products.find((candidate) => candidate.externalId === line.productId) ??
-      products.find((candidate) => line.sku && candidate.sku === line.sku);
+      products.find(
+        (candidate) =>
+          candidate.externalId === (wooVariantId ?? line.productId),
+      ) ?? products.find((candidate) => line.sku && candidate.sku === line.sku);
     return {
       id: `${orderId}:${line.id}`,
       organizationId,

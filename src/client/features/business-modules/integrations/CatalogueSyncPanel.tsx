@@ -11,6 +11,7 @@ const INTERVALS = [
 const STALE_RUN_MS = 4 * 60_000;
 
 type SyncConnection = {
+  providerKey: string;
   syncedCount: number;
   syncStatus: string;
   syncError: string | null;
@@ -140,8 +141,9 @@ export function CatalogueSyncPanel({
         ))}
       </select>
       <p className="mt-2 text-xs text-base-content/40">
-        Only products changed since the last check are fetched, so price and
-        stock edits in your store appear here on their own.
+        {connection.providerKey === "woocommerce"
+          ? "Each sync checks product and variation prices and stock in your store."
+          : "Only products changed since the last check are fetched."}
       </p>
     </div>
   );
