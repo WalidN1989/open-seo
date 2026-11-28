@@ -20,6 +20,9 @@ const mocks = vi.hoisted(() => ({
   applyMovements: vi.fn(),
   fetchStoreHealth: vi.fn(),
   fetchProductPage: vi.fn(),
+  fetchProductVariations: vi.fn(),
+  archiveWooVariationGroup: vi.fn(),
+  claimWooCatalogue: vi.fn(),
 }));
 
 vi.mock(
@@ -35,10 +38,19 @@ vi.mock("../repositories/IntegrationSyncRepository", () => ({
     setSyncState: mocks.setSyncState,
     setSchedule: mocks.setSchedule,
     listDueSyncs: mocks.listDueSyncs,
+    claimWooCatalogue: mocks.claimWooCatalogue,
+    saveWooCatalogueState: (
+      org: string,
+      id: string,
+      values: Record<string, unknown>,
+    ) => mocks.setSyncState(org, id, values),
   },
 }));
 vi.mock("../repositories/CommerceRepository", () => ({
-  CommerceRepository: { upsertExternalProduct: mocks.upsertExternalProduct },
+  CommerceRepository: {
+    upsertExternalProduct: mocks.upsertExternalProduct,
+    archiveWooVariationGroup: mocks.archiveWooVariationGroup,
+  },
 }));
 vi.mock("../repositories/InventoryRepository", () => ({
   InventoryRepository: {
@@ -56,6 +68,7 @@ vi.mock("../providers/woocommerce", async () => {
     ...actual,
     fetchStoreHealth: mocks.fetchStoreHealth,
     fetchProductPage: mocks.fetchProductPage,
+    fetchProductVariations: mocks.fetchProductVariations,
   };
 });
 
@@ -88,12 +101,18 @@ beforeEach(() => {
   mocks.requireAccess.mockResolvedValue(undefined);
   mocks.getConnection.mockResolvedValue(CONNECTION);
   mocks.setSyncState.mockImplementation(
-    (_org: string, _id: string, values: Record<string, unknown>) => values,
+    (_org: string, _id: string, values: Record<string, unknown>) => ({
+      ...values,
+      updatedAt: "2026-11-01T00:00:00Z",
+    }),
   );
   mocks.upsertExternalProduct.mockResolvedValue({ id: "product_1" });
   mocks.reconcileToQuantity.mockResolvedValue(null);
   mocks.applyMovements.mockResolvedValue(undefined);
   mocks.fetchProductPage.mockResolvedValue([]);
+  mocks.claimWooCatalogue.mockResolvedValue({
+    updatedAt: "2026-11-01T00:00:00Z",
+  });
 });
 
 describe("price conversion", () => {
@@ -382,21 +401,12 @@ describe("a catalogue too large for one request", () => {
       ORG,
       CONNECTION.id,
       expect.objectContaining({ syncStatus: "queued", syncCursor: 0 }),
+      CONNECTION,
     );
   });
 });
 
 describe("full resync", () => {
-  it("asks only for recent changes on a scheduled run", async () => {
-    mocks.getConnection.mockResolvedValue({
-      ...CONNECTION,
-      lastSyncedAt: "2026-08-01T00:00:00.000Z",
-      fullResync: false,
-    });
-    await CatalogueSyncService.runSync(ORG, CONNECTION.id);
-    expect(mocks.fetchProductPage.mock.calls[0][3]).toEqual(expect.any(String));
-  });
-
   it("ignores the incremental filter when a full resync was asked for", async () => {
     // A product the store has not touched since import is never returned by
     // the incremental filter, so a newly added field would never backfill.
@@ -442,6 +452,7 @@ describe("full resync", () => {
       ORG,
       CONNECTION.id,
       expect.objectContaining({ fullResync: true, syncCursor: 0 }),
+      CONNECTION,
     );
   });
 });

@@ -82,4 +82,24 @@ describe("which connections the scheduler picks up", () => {
       isSyncDue(connection({ syncStatus: "error", autoSync: false }), NOW),
     ).toBe(false);
   });
+
+  it("checks WooCommerce daily even when the old saved interval was hourly", () => {
+    const woo = { providerKey: "woocommerce", autoSync: true };
+    expect(
+      isSyncDue(connection({ ...woo, lastSyncedAt: minutesAgo(61) }), NOW),
+    ).toBe(false);
+    expect(
+      isSyncDue(connection({ ...woo, lastSyncedAt: minutesAgo(1441) }), NOW),
+    ).toBe(true);
+    expect(
+      isSyncDue(
+        connection({
+          ...woo,
+          syncStatus: "queued",
+          lastSyncedAt: minutesAgo(1),
+        }),
+        NOW,
+      ),
+    ).toBe(true);
+  });
 });

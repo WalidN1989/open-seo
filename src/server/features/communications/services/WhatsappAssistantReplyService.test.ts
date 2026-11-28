@@ -320,7 +320,13 @@ describe("retail verification isolation", () => {
 });
 
 describe("order requests require staff review", () => {
-  it("creates a handoff even when the model forgets flag_for_team", async () => {
+  it("uses configured call instructions when an order request needs staff", async () => {
+    const handoffMessage = "Please call our store and ask for the manager.";
+    mocks.defaults.mockReturnValue({
+      autopilot: true,
+      replyDelaySeconds: 0,
+      handoffMessage,
+    });
     mocks.generate.mockResolvedValue({
       reply: "Confirmed!",
       actions: [
@@ -344,6 +350,7 @@ describe("order requests require staff review", () => {
       "Order/preorder request needs staff confirmation",
       expect.objectContaining({
         summary: "Three colouring books; prices and delivery need confirmation",
+        acknowledgement: `Your order request still needs confirmation. ${handoffMessage}`,
       }),
     );
     expect(mocks.send).not.toHaveBeenCalled();

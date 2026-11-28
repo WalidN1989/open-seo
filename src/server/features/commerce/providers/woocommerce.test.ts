@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { fetchWooOrderPage, plainText } from "./woocommerce";
+import { describe, expect, it, vi } from "vitest";
+import {
+  fetchProductVariations,
+  fetchWooOrderPage,
+  plainText,
+} from "./woocommerce";
 
 describe("provider text is reduced to plain text at the boundary", () => {
   it("strips the wrapping markup WooCommerce renders", () => {
@@ -43,6 +47,35 @@ describe("provider text is reduced to plain text at the boundary", () => {
   it("leaves already-plain text untouched", () => {
     expect(plainText("The Daily Stoic")).toBe("The Daily Stoic");
   });
+});
+
+it("ends an exact-size variation page using the WooCommerce pagination header", async () => {
+  vi.stubEnv("VARIATION_TEST_BASE_URL", "https://shop.example.test");
+  vi.stubEnv("VARIATION_TEST_CONSUMER_KEY", "test-key");
+  vi.stubEnv("VARIATION_TEST_CONSUMER_SECRET", "test-secret");
+  try {
+    const rows = Array.from({ length: 100 }, (_, index) => ({
+      id: index + 1,
+      status: "publish",
+      price: "1830",
+      stock_status: "instock",
+      stock_quantity: null,
+      manage_stock: "parent",
+      attributes: [],
+    }));
+    const fetcher = vi.fn(async () =>
+      Response.json(rows, { headers: { "x-wp-totalpages": "1" } }),
+    );
+    const result = await fetchProductVariations(
+      { providerKey: "woocommerce", credentialReference: "VARIATION_TEST" },
+      77,
+      fetcher,
+    );
+    expect(result).toHaveLength(100);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 it("fetches bounded Woo orders using GMT modification cursors and credentials in headers", async () => {

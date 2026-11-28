@@ -16,6 +16,8 @@ type IntegrationRecord = {
  */
 type CatalogueDraft = {
   externalId: string;
+  parentExternalId?: string;
+  status?: "active" | "archived";
   name: string;
   sku: string;
   description: string | null;
@@ -25,8 +27,9 @@ type CatalogueDraft = {
   stockTarget: number | null;
 };
 
-type CataloguePage = {
+export type CataloguePage = {
   drafts: CatalogueDraft[];
+  wooVariationGroups?: { parentId: string; activeIds: string[] }[];
   /** Provider products consumed, distinct from rows/variants produced. */
   sourceItemCount: number;
   /** Where the next call should resume from. */
@@ -54,7 +57,7 @@ type CatalogueProvider = {
 };
 
 /**
- * WooCommerce pages by number and stores one row per product.
+ * WooCommerce pages by product. Variable products are expanded into offers.
  */
 const wooProvider: CatalogueProvider = {
   initialCursor: 1,
@@ -68,28 +71,93 @@ const wooProvider: CatalogueProvider = {
       modifiedAfter,
       fetcher,
     );
-    const drafts = products.map((product) => ({
-      externalId: String(product.id),
-      // A product with no SKU cannot be identified in a catalogue, and the
-      // assistant would have nothing to quote.
-      sku: product.sku?.trim() || `WOO-${product.id}`,
-      name: woocommerce.plainText(product.name) || product.name,
-      description:
-        woocommerce.plainText(product.short_description) ||
-        woocommerce.plainText(product.description) ||
-        null,
-      category: woocommerce.plainText(product.categories?.[0]?.name) || null,
-      salePriceMinor: woocommerce.toMinorUnits(
-        product.price ?? product.regular_price,
-      ),
-      productUrl: product.permalink?.trim() || null,
-      stockTarget:
-        product.manage_stock && typeof product.stock_quantity === "number"
-          ? product.stock_quantity
-          : null,
-    }));
+    const drafts: CatalogueDraft[] = [];
+    const wooVariationGroups: NonNullable<CataloguePage["wooVariationGroups"]> =
+      [];
+    for (const product of products) {
+      const base = {
+        externalId: String(product.id),
+        // A product with no SKU cannot be identified in a catalogue, and the
+        // assistant would have nothing to quote.
+        sku: product.sku?.trim() || `WOO-${product.id}`,
+        name: woocommerce.plainText(product.name) || product.name,
+        description:
+          woocommerce.plainText(product.short_description) ||
+          woocommerce.plainText(product.description) ||
+          null,
+        category: woocommerce.plainText(product.categories?.[0]?.name) || null,
+        salePriceMinor: woocommerce.toMinorUnits(
+          product.price ?? product.regular_price,
+        ),
+        productUrl: product.permalink?.trim() || null,
+        stockTarget:
+          product.manage_stock && typeof product.stock_quantity === "number"
+            ? product.stock_quantity
+            : null,
+      };
+      if (product.type !== "variable") {
+        if (!product.type) {
+          drafts.push(base);
+          continue;
+        }
+        const published = !product.status || product.status === "publish";
+        drafts.push({
+          ...base,
+          status: published ? "active" : "archived",
+          stockTarget: published ? base.stockTarget : null,
+        });
+        wooVariationGroups.push({ parentId: base.externalId, activeIds: [] });
+        continue;
+      }
+      drafts.push({ ...base, status: "archived", stockTarget: null });
+      const activeIds: string[] = [];
+      const variations =
+        product.status && product.status !== "publish"
+          ? []
+          : await woocommerce.fetchProductVariations(
+              connection,
+              product.id,
+              fetcher,
+            );
+      for (const variant of variations) {
+        if (
+          variant.status !== "publish" ||
+          !variant.price.trim() ||
+          !Number.isFinite(Number(variant.price)) ||
+          Number(variant.price) < 0
+        )
+          continue;
+        const externalId = String(variant.id);
+        const options = variant.attributes
+          .map(
+            ({ name, option }) =>
+              `${woocommerce.plainText(name)}: ${woocommerce.plainText(option) || "Any"}`,
+          )
+          .join(" / ");
+        activeIds.push(externalId);
+        drafts.push({
+          ...base,
+          externalId,
+          parentExternalId: base.externalId,
+          status: "active",
+          sku: variant.sku?.trim() || `WOO-${variant.id}`,
+          name: `${base.name} (${options || "Variation " + variant.id})`,
+          salePriceMinor: woocommerce.toMinorUnits(variant.price),
+          stockTarget:
+            variant.stock_status === "outofstock" ||
+            variant.stock_status === "onbackorder"
+              ? 0
+              : variant.manage_stock === true &&
+                  variant.stock_status === "instock"
+                ? variant.stock_quantity
+                : null,
+        });
+      }
+      wooVariationGroups.push({ parentId: base.externalId, activeIds });
+    }
     return {
       drafts,
+      wooVariationGroups,
       sourceItemCount: products.length,
       nextCursor: page + 1,
       done: products.length < limit,

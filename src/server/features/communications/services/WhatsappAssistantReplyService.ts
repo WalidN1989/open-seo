@@ -387,7 +387,11 @@ export async function replyToInbound(
         conversationId,
         revision,
         result.actions,
-        { body, verificationRequired: orderLookup.actions.length > 0 },
+        {
+          body,
+          verificationRequired: orderLookup.actions.length > 0,
+          handoffMessage: settings.handoffMessage,
+        },
       )
     )
       return true;

@@ -192,7 +192,7 @@ export const integrationCatalogue: readonly IntegrationCatalogueEntry[] = [
           title: "Products stay current",
           bullets: [
             "Names, prices, descriptions and categories come from your store.",
-            "Later syncs ask only for what changed since the last run.",
+            "Each sync checks variations for their own price and stock.",
           ],
         },
         {
@@ -205,7 +205,7 @@ export const integrationCatalogue: readonly IntegrationCatalogueEntry[] = [
         {
           title: "Keeps itself current",
           bullets: [
-            "Choose an interval and the workspace syncs on its own.",
+            "Enable daily catalogue sync for your WooCommerce connection.",
             "Edit a price in WooCommerce and it appears here without anyone pressing a button.",
           ],
         },

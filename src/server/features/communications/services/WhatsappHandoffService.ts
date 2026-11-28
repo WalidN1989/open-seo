@@ -15,9 +15,7 @@ import { fetchHandoffTemplate } from "../providers/twilioContent";
 import { sendWhatsappText, sendWhatsappTemplate } from "../providers/whatsapp";
 import { evaluateWhatsappWindow } from "../whatsappWindow";
 import { wakeWhatsappReply } from "./WhatsappReplyWakeupService";
-
-const HANDOFF_ACKNOWLEDGEMENT =
-  "I've saved your request for a person to review. I'll pause automated replies here so the team can take over.";
+import { DEFAULT_HANDOFF_MESSAGE } from "./WhatsappAssistantService";
 const phone = (value: string | null) =>
   value ? "+" + value.replace(/^whatsapp:/, "").replace(/\D/g, "") : null;
 
@@ -107,8 +105,12 @@ function handoffBody(
   job: { kind: string; id: string },
   acknowledgement: string | null | undefined,
   variables: Record<string, string>,
+  configuredMessage?: string | null,
 ) {
-  if (job.kind === "ack") return acknowledgement ?? HANDOFF_ACKNOWLEDGEMENT;
+  if (job.kind === "ack")
+    return (
+      acknowledgement ?? (configuredMessage?.trim() || DEFAULT_HANDOFF_MESSAGE)
+    );
   const status = job.id.includes(":followup:")
     ? "is still waiting for a person; please prioritize this unresolved handoff"
     : "needs a person";
@@ -201,7 +203,12 @@ async function runDue(conversationId?: string) {
           ),
           "3": expiry,
         };
-        const body = handoffBody(job, details.acknowledgement, variables);
+        const body = handoffBody(
+          job,
+          details.acknowledgement,
+          variables,
+          config?.handoffMessage,
+        );
         let template;
         if (!window.windowOpen) {
           if (

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { integrationPerformance } from "@/server/features/performance/repositories/operations";
 import { CATALOGUE_PROVIDER_KEYS } from "../providers/catalogueProviders";
 import { integrationConnections } from "@/db/schema";
+import { WOO_CATALOGUE_INTERVAL_MINUTES } from "@/shared/wooCatalogue";
 
 async function getConnection(organizationId: string, connectionId: string) {
   const [row] = await db
@@ -53,6 +54,10 @@ async function setSyncState(
     syncCursor?: number;
     fullResync?: boolean;
   },
+  expected?: Pick<
+    typeof integrationConnections.$inferSelect,
+    "updatedAt" | "syncStatus"
+  >,
 ) {
   const [row] = await db
     .update(integrationConnections)
@@ -61,6 +66,12 @@ async function setSyncState(
       and(
         eq(integrationConnections.id, connectionId),
         eq(integrationConnections.organizationId, organizationId),
+        expected
+          ? eq(integrationConnections.updatedAt, expected.updatedAt)
+          : undefined,
+        expected
+          ? eq(integrationConnections.syncStatus, expected.syncStatus)
+          : undefined,
       ),
     )
     .returning();
@@ -99,6 +110,49 @@ async function setSchedule(
  */
 const STALE_RUN_MS = 4 * 60_000;
 
+async function getScheduledWooCatalogue(connectionId: string) {
+  const [row] = await db
+    .select()
+    .from(integrationConnections)
+    .where(
+      and(
+        eq(integrationConnections.id, connectionId),
+        eq(integrationConnections.providerKey, "woocommerce"),
+        eq(integrationConnections.status, "connected"),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+async function claimWooCatalogue(
+  connection: typeof integrationConnections.$inferSelect,
+) {
+  if (connection.syncStatus === "running" && !isSyncDue(connection, Date.now()))
+    return null;
+  return setSyncState(
+    connection.organizationId,
+    connection.id,
+    {
+      syncStatus: "running",
+      syncError: null,
+    },
+    connection,
+  );
+}
+
+function saveWooCatalogueState(
+  organizationId: string,
+  connectionId: string,
+  input: Parameters<typeof setSyncState>[2],
+  updatedAt: string,
+) {
+  return setSyncState(organizationId, connectionId, input, {
+    updatedAt,
+    syncStatus: "running",
+  });
+}
+
 /**
  * Whether the scheduler should pick this connection up. Pure so the rules —
  * especially reclaiming a dead run — can be tested without a database.
@@ -110,6 +164,7 @@ export function isSyncDue(
     lastSyncedAt: string | null;
     syncIntervalMinutes: number;
     updatedAt: string;
+    providerKey?: string;
   },
   now: number,
 ): boolean {
@@ -122,11 +177,12 @@ export function isSyncDue(
     return now - new Date(row.updatedAt).getTime() >= STALE_RUN_MS;
   }
   if (!row.autoSync) return false;
+  const interval =
+    row.providerKey === "woocommerce"
+      ? WOO_CATALOGUE_INTERVAL_MINUTES
+      : row.syncIntervalMinutes;
   if (!row.lastSyncedAt) return true;
-  return (
-    now - new Date(row.lastSyncedAt).getTime() >=
-    row.syncIntervalMinutes * 60_000
-  );
+  return now - new Date(row.lastSyncedAt).getTime() >= interval * 60_000;
 }
 
 async function listDueSyncs(limit: number) {
@@ -158,4 +214,7 @@ export const IntegrationSyncRepository = {
   setSyncState,
   setSchedule,
   listDueSyncs,
+  getScheduledWooCatalogue,
+  claimWooCatalogue,
+  saveWooCatalogueState,
 };
