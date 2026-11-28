@@ -1,4 +1,5 @@
 import { RefreshCw } from "lucide-react";
+import { WOO_CATALOGUE_INTERVAL_MINUTES } from "@/shared/wooCatalogue";
 
 const INTERVALS = [
   { value: 15, label: "Check every 15 minutes" },
@@ -43,6 +44,7 @@ export function CatalogueSyncPanel({
   syncPending: boolean;
   schedulePending: boolean;
 }) {
+  const isWoo = connection.providerKey === "woocommerce";
   const inFlight =
     connection.syncStatus === "running" || connection.syncStatus === "queued";
   // A run whose process died leaves "running" behind. The scheduler reclaims
@@ -125,7 +127,11 @@ export function CatalogueSyncPanel({
       </label>
       <select
         className="select select-bordered select-sm mt-2 w-full"
-        value={connection.syncIntervalMinutes}
+        value={
+          isWoo
+            ? WOO_CATALOGUE_INTERVAL_MINUTES
+            : connection.syncIntervalMinutes
+        }
         disabled={schedulePending || !connection.autoSync}
         onChange={(event) =>
           onSchedule({
@@ -134,14 +140,16 @@ export function CatalogueSyncPanel({
           })
         }
       >
-        {INTERVALS.map((option) => (
+        {INTERVALS.filter(
+          (option) => !isWoo || option.value === WOO_CATALOGUE_INTERVAL_MINUTES,
+        ).map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
       </select>
       <p className="mt-2 text-xs text-base-content/40">
-        {connection.providerKey === "woocommerce"
+        {isWoo
           ? "Each sync checks product and variation prices and stock in your store."
           : "Only products changed since the last check are fetched."}
       </p>

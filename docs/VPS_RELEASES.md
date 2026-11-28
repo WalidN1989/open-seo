@@ -111,8 +111,9 @@ the loop; no Railway or Neon service is involved.
 
 Set `WOOCOMMERCE_CATALOGUE_CONNECTION_ID` in Coolify to the existing
 WooCommerce integration connection UUID after release approval. The VPS bridge
-checks only that connection and uses its catalogue schedule in Integrations.
-Set it to **Check once a day**. A queued partial import is resumed promptly.
+checks only that connection and honors **Keep in sync automatically** in
+Integrations. Enabled WooCommerce catalogues sync daily, including connections
+with an older, shorter interval. A queued partial import is resumed promptly.
 This job reads the store catalogue independently of WooCommerce order sync.
 
 Verify **Last synced** changes after a scheduled pass, then check that a

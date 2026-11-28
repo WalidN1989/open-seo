@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { integrationPerformance } from "@/server/features/performance/repositories/operations";
 import { CATALOGUE_PROVIDER_KEYS } from "../providers/catalogueProviders";
 import { integrationConnections } from "@/db/schema";
+import { WOO_CATALOGUE_INTERVAL_MINUTES } from "@/shared/wooCatalogue";
 
 async function getConnection(organizationId: string, connectionId: string) {
   const [row] = await db
@@ -163,6 +164,7 @@ export function isSyncDue(
     lastSyncedAt: string | null;
     syncIntervalMinutes: number;
     updatedAt: string;
+    providerKey?: string;
   },
   now: number,
 ): boolean {
@@ -175,11 +177,12 @@ export function isSyncDue(
     return now - new Date(row.updatedAt).getTime() >= STALE_RUN_MS;
   }
   if (!row.autoSync) return false;
+  const interval =
+    row.providerKey === "woocommerce"
+      ? WOO_CATALOGUE_INTERVAL_MINUTES
+      : row.syncIntervalMinutes;
   if (!row.lastSyncedAt) return true;
-  return (
-    now - new Date(row.lastSyncedAt).getTime() >=
-    row.syncIntervalMinutes * 60_000
-  );
+  return now - new Date(row.lastSyncedAt).getTime() >= interval * 60_000;
 }
 
 async function listDueSyncs(limit: number) {

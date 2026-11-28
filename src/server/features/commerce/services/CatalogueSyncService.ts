@@ -1,6 +1,7 @@
 import { stripCredentials } from "@/server/lib/connection-secrets";
 import { BusinessModuleService } from "@/server/features/business-modules/services/BusinessModuleService";
 import { AppError } from "@/server/lib/errors";
+import { WOO_CATALOGUE_INTERVAL_MINUTES } from "@/shared/wooCatalogue";
 import { CommerceRepository } from "../repositories/CommerceRepository";
 import {
   InventoryRepository,
@@ -123,14 +124,20 @@ async function setSchedule(
     "integrations",
     "manage",
   );
-  await requireConnection(organizationId, input.connectionId);
+  const connection = await requireConnection(
+    organizationId,
+    input.connectionId,
+  );
   return stripCredentials(
     await IntegrationSyncRepository.setSchedule(
       organizationId,
       input.connectionId,
       {
         autoSync: input.autoSync,
-        syncIntervalMinutes: input.syncIntervalMinutes,
+        syncIntervalMinutes:
+          connection.providerKey === "woocommerce"
+            ? WOO_CATALOGUE_INTERVAL_MINUTES
+            : input.syncIntervalMinutes,
       },
     ),
   );

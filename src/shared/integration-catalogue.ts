@@ -205,7 +205,7 @@ export const integrationCatalogue: readonly IntegrationCatalogueEntry[] = [
         {
           title: "Keeps itself current",
           bullets: [
-            "Choose an interval and the workspace syncs on its own.",
+            "Enable daily catalogue sync for your WooCommerce connection.",
             "Edit a price in WooCommerce and it appears here without anyone pressing a button.",
           ],
         },
