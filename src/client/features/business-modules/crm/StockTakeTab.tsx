@@ -10,10 +10,7 @@ import {
   submitInventoryAudit,
 } from "@/serverFunctions/commerce";
 import { getBusinessModuleAccess } from "@/serverFunctions/business-modules";
-import {
-  getErrorCode,
-  getStandardErrorMessage,
-} from "@/client/lib/error-messages";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import {
   countedLines,
   markSent,
@@ -184,13 +181,8 @@ export function StockTakeTab({
         });
         saved.push(line);
       }
-    } catch (error) {
+    } catch {
       setSaveFailed(true);
-      if (getErrorCode(error) === "NOT_FOUND") {
-        void queryClient.invalidateQueries({
-          queryKey: ["commerce", "inventory", "audit", session.auditId],
-        });
-      }
     } finally {
       saveInFlight.current = false;
       setSaving(false);
@@ -202,7 +194,7 @@ export function StockTakeTab({
         );
       }
     }
-  }, [session, online, queryClient]);
+  }, [session, online]);
 
   useEffect(() => {
     void syncDraft();
