@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Barcode, CloudOff, Play } from "lucide-react";
@@ -11,7 +10,10 @@ import {
   submitInventoryAudit,
 } from "@/serverFunctions/commerce";
 import { getBusinessModuleAccess } from "@/serverFunctions/business-modules";
-import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import {
+  getErrorCode,
+  getStandardErrorMessage,
+} from "@/client/lib/error-messages";
 import {
   countedLines,
   markSent,
@@ -20,6 +22,12 @@ import {
   summary,
   type StockTakeState,
 } from "./stockTakeSession";
+import {
+  SAVED_SESSION,
+  readSaved,
+  save,
+  useValidateSavedStockTake,
+} from "./stockTakeStorage";
 import { StockTakeLines } from "./StockTakeLines";
 import { useStockTakeScanner } from "./useStockTakeScanner";
 
@@ -34,48 +42,6 @@ import { useStockTakeScanner } from "./useStockTakeScanner";
  * Nothing changes stock here. The session becomes an audit, and an audit is
  * published — reviewed first, by whoever may publish.
  */
-
-const SAVED_SESSION = "stock-take:session";
-
-/** What a resumed session must look like; anything else is started afresh. */
-const savedSessionSchema = z.object({
-  auditId: z.string().min(1),
-  name: z.string(),
-  lines: z.record(
-    z.string(),
-    z.object({
-      productId: z.string(),
-      name: z.string(),
-      sku: z.string(),
-      systemStock: z.number(),
-      counted: z.number(),
-      unsent: z.boolean(),
-    }),
-  ),
-  order: z.array(z.string()),
-  unknown: z.array(z.string()),
-});
-
-function readSaved(storageKey: string): StockTakeState | null {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return null;
-    const parsed = savedSessionSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
-function save(state: StockTakeState | null, storageKey: string) {
-  try {
-    if (state) localStorage.setItem(storageKey, JSON.stringify(state));
-    else localStorage.removeItem(storageKey);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 async function validateLegacyCount(legacy: StockTakeState, branchId: string) {
   const result = await getInventoryAudit({
@@ -115,6 +81,7 @@ export function StockTakeTab({
   const saveInFlight = useRef(false);
 
   const { enqueueScan, scanning } = useStockTakeScanner(branchId, setSession);
+  useValidateSavedStockTake(session?.auditId, online, setSession);
 
   useEffect(() => {
     setDeviceSaved(save(session, storageKey));
@@ -217,8 +184,13 @@ export function StockTakeTab({
         });
         saved.push(line);
       }
-    } catch {
+    } catch (error) {
       setSaveFailed(true);
+      if (getErrorCode(error) === "NOT_FOUND") {
+        void queryClient.invalidateQueries({
+          queryKey: ["commerce", "inventory", "audit", session.auditId],
+        });
+      }
     } finally {
       saveInFlight.current = false;
       setSaving(false);
@@ -230,7 +202,7 @@ export function StockTakeTab({
         );
       }
     }
-  }, [session, online]);
+  }, [session, online, queryClient]);
 
   useEffect(() => {
     void syncDraft();
