@@ -294,6 +294,7 @@ async function listCountableProducts(
       name: commerceProducts.name,
       sku: commerceProducts.sku,
       barcode: commerceProducts.barcode,
+      isbn: commerceProducts.isbn,
       quantityOnHand: commerceInventoryBalances.quantityOnHand,
     })
     .from(commerceProducts)
