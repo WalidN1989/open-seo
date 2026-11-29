@@ -16,6 +16,7 @@ let repo: typeof RepoModule.CommunicationsRepository;
 beforeAll(async () => {
   fixture = await createTenancyFixture();
   vi.doMock("@/db", () => ({ db: fixture.db }));
+  vi.doMock("@/db/d1/client", () => ({ d1Db: fixture.db }));
   ({ CommunicationsRepository: repo } =
     await import("@/server/features/communications/repositories/CommunicationsRepository"));
 });
@@ -91,6 +92,9 @@ it("recovers stale existing chats from message history and uses send time rather
   ]);
   expect(inbox.conversations[0].lastMessageAt).toBe("2026-10-21T10:00:00.000Z");
   expect(inbox.messages.at(-1)?.body).toBe("Latest reply");
+  expect(
+    inbox.conversations.every((chat) => !chat.unreadInboundMessageId),
+  ).toBe(true);
   expect(inbox.messages.some((message) => message.id === "foreign")).toBe(
     false,
   );
@@ -176,4 +180,56 @@ it("orders mixed SQLite and ISO timestamps chronologically and includes new inco
   const updated = await repo.getWhatsappWorkspace(ORG_A);
   expect(updated.conversations[0].id).toBe("a-current");
   expect(updated.messages.at(-1)?.body).toBe("New incoming message");
+});
+
+it("keeps a shared unread marker after automated replies and rejects old or foreign clears", async () => {
+  const connection = await repo.getWhatsappConnectionById(WHATSAPP_A);
+  if (!connection) throw new Error("Missing fixture connection");
+  const inbound = {
+    externalMessageId: "first-unread",
+    sender: "+61400000001",
+    body: "First inbound",
+    messageType: "text",
+    receivedAt: "2026-10-21T12:00:00Z",
+  };
+  const { conversationId } = await repo.ingestWhatsappMessage(
+    connection,
+    inbound,
+  );
+  if (!conversationId) throw new Error("Missing ingested conversation");
+  const unread = async () =>
+    (await repo.getWhatsappWorkspace(ORG_A)).conversations.find(
+      (chat) => chat.id === conversationId,
+    )?.unreadInboundMessageId;
+  const first = await unread();
+  if (!first) throw new Error("Expected first unread marker");
+  await repo.recordAutomatedWhatsapp(connection, {
+    recipient: inbound.sender,
+    contactId: null,
+    body: "Automatic answer",
+    externalMessageId: "automatic-answer",
+    status: "sent",
+    sentAt: "2026-10-21T12:01:00Z",
+  });
+  expect(await unread()).toBe(first);
+  await repo.markWhatsappConversationRead(ORG_A, conversationId, first);
+  expect(await unread()).toBeNull();
+  expect(
+    (await repo.ingestWhatsappMessage(connection, inbound)).duplicate,
+  ).toBe(true);
+  expect(await unread()).toBeNull();
+
+  await repo.ingestWhatsappMessage(connection, {
+    ...inbound,
+    externalMessageId: "next-unread",
+    receivedAt: "2026-10-22T12:00:00Z",
+  });
+  const next = await unread();
+  if (!next) throw new Error("Expected next unread marker");
+  expect(next).not.toBe(first);
+  await repo.markWhatsappConversationRead(ORG_A, conversationId, first);
+  await repo.markWhatsappConversationRead(ORG_B, conversationId, next);
+  expect(await unread()).toBe(next);
+  await repo.markWhatsappConversationRead(ORG_A, conversationId, next);
+  expect(await unread()).toBeNull();
 });

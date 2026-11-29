@@ -1,0 +1,1 @@
+ALTER TABLE `whatsapp_conversations` ADD `unread_inbound_message_id` text;

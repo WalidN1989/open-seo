@@ -43,6 +43,7 @@ import {
   createWhatsappTemplate,
   getIntegrationsWorkspace,
   getWhatsappWorkspace,
+  markWhatsappConversationRead,
   getWhatsappOperations,
   launchWhatsappCampaign,
   deleteWhatsappCampaign,
@@ -260,6 +261,27 @@ export function WhatsappWorkspace({
     refetchInterval: activeSection === "Inbox" ? 15_000 : false,
     refetchIntervalInBackground: false,
   });
+  const { mutate: markRead } = useMutation({
+    mutationFn: (data: { conversationId: string; inboundMessageId: string }) =>
+      markWhatsappConversationRead({ data }),
+    onSuccess: () =>
+      client.invalidateQueries({ queryKey: ["whatsapp", "workspace"] }),
+    onError: showError,
+  });
+  const initialOpen = useRef(initialConversationId);
+  useEffect(() => {
+    const id = initialOpen.current;
+    if (!id || !query.data || activeSection !== "Inbox") return;
+    initialOpen.current = undefined;
+    const conversation = query.data.conversations.find((row) => row.id === id);
+    const inboundMessageId = conversation?.unreadInboundMessageId;
+    if (
+      inboundMessageId &&
+      query.data.messages.some((message) => message.id === inboundMessageId)
+    ) {
+      markRead({ conversationId: id, inboundMessageId });
+    }
+  }, [activeSection, markRead, query.data]);
   const operations = useQuery({
     queryKey: ["whatsapp", "operations"],
     queryFn: () => getWhatsappOperations(),
@@ -553,6 +575,9 @@ export function WhatsappWorkspace({
   if (query.isLoading) return <Loading />;
   if (query.isError) return <ErrorBox error={query.error} />;
   const data = query.data!;
+  const unreadCount = data.conversations.filter(
+    (conversation) => conversation.unreadInboundMessageId,
+  ).length;
   const configuredConnections = data.connections
     .filter((sender) => sender !== undefined)
     .toSorted(
@@ -633,6 +658,14 @@ export function WhatsappWorkspace({
             }}
           >
             {section === "Order Requests" ? "Orders" : section}
+            {section === "Inbox" && unreadCount > 0 ? (
+              <span
+                className="rounded-full bg-red-600 px-1.5 text-xs font-semibold text-white"
+                aria-label={`${unreadCount} unread chats`}
+              >
+                {unreadCount}
+              </span>
+            ) : null}
           </button>
         ))}
         <button
@@ -965,6 +998,19 @@ export function WhatsappWorkspace({
                             onClick={() => {
                               setSelectedConversationId(conversation.id);
                               setMobileConversationOpen(true);
+                              const inboundMessageId =
+                                conversation.unreadInboundMessageId;
+                              if (
+                                inboundMessageId &&
+                                data.messages.some(
+                                  (message) => message.id === inboundMessageId,
+                                )
+                              ) {
+                                markRead({
+                                  conversationId: conversation.id,
+                                  inboundMessageId,
+                                });
+                              }
                             }}
                           >
                             <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">
@@ -975,9 +1021,20 @@ export function WhatsappWorkspace({
                               )}
                             </div>
                             <div className="min-w-0 flex-1">
-                              <p className="truncate text-sm font-semibold">
-                                {name}
-                              </p>
+                              <div className="flex items-center gap-1.5">
+                                <p className="truncate text-sm font-semibold">
+                                  {name}
+                                </p>
+                                {conversation.unreadInboundMessageId ? (
+                                  <>
+                                    <span
+                                      className="size-2 shrink-0 rounded-full bg-red-600"
+                                      aria-hidden="true"
+                                    />
+                                    <span className="sr-only">Unread</span>
+                                  </>
+                                ) : null}
+                              </div>
                               <time
                                 dateTime={
                                   conversation.lastMessageAt ?? undefined

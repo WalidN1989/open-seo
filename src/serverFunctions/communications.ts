@@ -43,6 +43,22 @@ export const getWhatsappWorkspace = createServerFn({ method: "GET" })
     ),
   );
 
+export const markWhatsappConversationRead = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(
+    z.object({
+      conversationId: z.string().min(1).max(100),
+      inboundMessageId: z.string().min(1).max(100),
+    }),
+  )
+  .handler(({ context, data }) =>
+    CommunicationsService.markWhatsappConversationRead(
+      context.organizationId,
+      context.userId,
+      data,
+    ),
+  );
+
 export const getWhatsappOperations = createServerFn({ method: "GET" })
   .middleware(requireAuthenticatedContext)
   .handler(({ context }) =>
