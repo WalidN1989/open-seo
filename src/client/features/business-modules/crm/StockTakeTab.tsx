@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -6,7 +6,6 @@ import { Barcode, CloudOff, Play } from "lucide-react";
 import {
   createInventoryAudit,
   getInventoryAudit,
-  listCountableProducts,
   publishInventoryAudit,
   recordInventoryAuditCount,
   submitInventoryAudit,
@@ -17,12 +16,12 @@ import {
   countedLines,
   markSent,
   pending,
-  scan,
   startSession,
   summary,
   type StockTakeState,
 } from "./stockTakeSession";
 import { StockTakeLines } from "./StockTakeLines";
+import { useStockTakeScanner } from "./useStockTakeScanner";
 
 /**
  * Counting stock with a scanner.
@@ -37,7 +36,6 @@ import { StockTakeLines } from "./StockTakeLines";
  */
 
 const SAVED_SESSION = "stock-take:session";
-const CATALOGUE_KEY = ["commerce", "countable-products"] as const;
 
 /** What a resumed session must look like; anything else is started afresh. */
 const savedSessionSchema = z.object({
@@ -73,8 +71,9 @@ function save(state: StockTakeState | null, storageKey: string) {
   try {
     if (state) localStorage.setItem(storageKey, JSON.stringify(state));
     else localStorage.removeItem(storageKey);
+    return true;
   } catch {
-    // A browser refusing storage still counts; it just cannot be resumed.
+    return false;
   }
 }
 
@@ -108,19 +107,18 @@ export function StockTakeTab({
       : null,
   );
   const [online, setOnline] = useState(true);
+  const [deviceSaved, setDeviceSaved] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [name, setName] = useState("");
   const scanBox = useRef<HTMLInputElement>(null);
+  const saveInFlight = useRef(false);
 
-  // The catalogue is read once and kept, so scanning works with no signal.
-  const catalogue = useQuery({
-    queryKey: [...CATALOGUE_KEY, branchId],
-    queryFn: () => listCountableProducts({ data: { branchId } }),
-    staleTime: 10 * 60_000,
-    gcTime: 60 * 60_000,
-  });
-  const products = catalogue.data ?? [];
+  const { enqueueScan, scanning } = useStockTakeScanner(branchId, setSession);
 
-  useEffect(() => save(session, storageKey), [session, storageKey]);
+  useEffect(() => {
+    setDeviceSaved(save(session, storageKey));
+  }, [session, storageKey]);
   useEffect(
     () => onActiveChange?.(Boolean(session)),
     [onActiveChange, session],
@@ -200,35 +198,43 @@ export function StockTakeTab({
   // Counts are pushed as they happen, and retried whenever the connection
   // comes back. The server takes the whole count, not a difference, so
   // sending the same line twice is harmless.
-  useEffect(() => {
-    if (!session || !online) return;
+  const syncDraft = useCallback(async () => {
+    if (!session || !online || saveInFlight.current) return;
     const outstanding = pending(session);
     if (outstanding.length === 0) return;
-    let cancelled = false;
-    void (async () => {
-      const saved: { productId: string; counted: number }[] = [];
+    saveInFlight.current = true;
+    setSaving(true);
+    setSaveFailed(false);
+    const saved: typeof outstanding = [];
+    try {
       for (const line of outstanding) {
-        try {
-          await recordInventoryAuditCount({
-            data: {
-              auditId: session.auditId,
-              productId: line.productId,
-              countedQuantity: line.counted,
-            },
-          });
-          saved.push(line);
-        } catch {
-          break;
-        }
+        await recordInventoryAuditCount({
+          data: {
+            auditId: session.auditId,
+            productId: line.productId,
+            countedQuantity: line.counted,
+          },
+        });
+        saved.push(line);
       }
-      if (!cancelled && saved.length) {
-        setSession((current) => (current ? markSent(current, saved) : current));
+    } catch {
+      setSaveFailed(true);
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+      if (saved.length) {
+        setSession((current) =>
+          current?.auditId === session.auditId
+            ? markSent(current, saved)
+            : current,
+        );
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    }
   }, [session, online]);
+
+  useEffect(() => {
+    void syncDraft();
+  }, [syncDraft]);
 
   if (!session) {
     return (
@@ -285,6 +291,19 @@ export function StockTakeTab({
 
   const lines = countedLines(session);
   const totals = summary(session);
+  const finalizing = publish.isPending || submit.isPending;
+  const draftStatus =
+    totals.unsent === 0
+      ? "Draft saved automatically"
+      : !online
+        ? deviceSaved
+          ? "Saved on this device · waiting to sync"
+          : "Offline · changes could not be saved on this device"
+        : saving
+          ? "Saving draft…"
+          : saveFailed
+            ? "Could not sync draft · use Save draft & continue to retry"
+            : "Draft changes waiting to sync";
 
   return (
     <div className="space-y-4">
@@ -299,7 +318,9 @@ export function StockTakeTab({
           <p className="text-xs text-base-content/60">
             {totals.products} product{totals.products === 1 ? "" : "s"} ·{" "}
             {totals.scanned} scanned · {totals.discrepancies} differ from stock
-            {totals.unsent > 0 ? ` · ${totals.unsent} not yet saved` : ""}
+          </p>
+          <p className="text-xs text-base-content/70" role="status">
+            {draftStatus}
           </p>
         </div>
         {!online ? (
@@ -308,22 +329,43 @@ export function StockTakeTab({
           </span>
         ) : null}
         <button
+          type="button"
+          className="btn btn-outline btn-sm"
+          disabled={saving || finalizing || scanning}
+          onClick={() => {
+            const saved = save(session, storageKey);
+            setDeviceSaved(saved);
+            if (online && totals.unsent > 0) void syncDraft();
+            else if (totals.unsent === 0) toast.success("Draft saved");
+            else if (saved) toast.success("Draft saved on this device");
+            else toast.error("Could not save the draft on this device");
+            scanBox.current?.focus();
+          }}
+        >
+          Save draft & continue
+        </button>
+        <button
+          type="button"
           className="btn btn-ghost btn-sm"
+          disabled={saving || finalizing || scanning || totals.unsent > 0}
           onClick={() => {
             if (
-              window.confirm("Leave this count? It stays as a draft audit.")
+              window.confirm(
+                "Exit this session? The saved count will be available under Inventory audits.",
+              )
             ) {
               setSession(null);
             }
           }}
         >
-          Close session
+          Exit to draft
         </button>
         <button
           className="btn btn-primary btn-sm"
           disabled={
-            publish.isPending ||
-            submit.isPending ||
+            finalizing ||
+            saving ||
+            scanning ||
             lines.length === 0 ||
             totals.unsent > 0
           }
@@ -345,34 +387,37 @@ export function StockTakeTab({
           {mayPublish ? "Publish & update stock" : "Submit for review"}
         </button>
       </div>
+      <p className="text-xs text-base-content/60">
+        Draft saves record your counts. Published stock updates when the audit
+        is published.
+      </p>
 
       <input
         ref={scanBox}
         autoFocus
         className="input input-bordered w-full font-mono"
         placeholder="Scan barcode here…"
+        disabled={finalizing}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
           const code = event.currentTarget.value;
           event.currentTarget.value = "";
-          if (!code.trim()) return;
-          const result = scan(session, products, code);
-          setSession(result.state);
-          if (!result.matched) {
-            toast.error(
-              `No product has the barcode ${code.trim()}. Add it to the product, then scan again.`,
-            );
-          }
+          enqueueScan(session.auditId, code);
         }}
       />
 
-      <StockTakeLines session={session} setSession={setSession} lines={lines} />
+      <StockTakeLines
+        session={session}
+        setSession={setSession}
+        lines={lines}
+        disabled={finalizing}
+      />
 
       {session.unknown.length > 0 ? (
         <p className="rounded-xl border border-warning/40 bg-warning/10 p-3 text-sm">
-          Not recognised: {session.unknown.join(", ")}. Add each barcode to its
-          product under Products, then scan again.
+          Not recognised: {session.unknown.join(", ")}. Check each barcode or
+          ISBN under Products, then scan again.
         </p>
       ) : null}
     </div>

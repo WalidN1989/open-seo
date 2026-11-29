@@ -65,7 +65,12 @@ export function CrmProductsView() {
       reorderThreshold: number;
     }) => createCommerceProduct({ data: { ...input, status: "active" } }),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY }),
+        queryClient.invalidateQueries({
+          queryKey: ["commerce", "countable-products"],
+        }),
+      ]);
       setAdding(false);
       toast.success("Product created");
     },

@@ -7,10 +7,12 @@ export function StockTakeLines({
   session,
   setSession,
   lines,
+  disabled,
 }: {
   session: StockTakeState;
   setSession: Dispatch<SetStateAction<StockTakeState | null>>;
   lines: ReturnType<typeof countedLines>;
+  disabled: boolean;
 }) {
   if (lines.length === 0) {
     return (
@@ -44,6 +46,7 @@ export function StockTakeLines({
                   className="input input-bordered input-xs w-20 text-right"
                   value={line.counted}
                   min={0}
+                  disabled={disabled}
                   onChange={(event) =>
                     setSession(
                       setCount(
@@ -71,6 +74,7 @@ export function StockTakeLines({
                   type="button"
                   className="btn btn-ghost btn-xs"
                   aria-label={`Remove ${line.name}`}
+                  disabled={disabled}
                   onClick={() =>
                     setSession(removeLine(session, line.productId))
                   }

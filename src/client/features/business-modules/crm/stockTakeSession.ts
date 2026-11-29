@@ -15,6 +15,7 @@ type CountableProduct = {
   name: string;
   sku: string;
   barcode: string | null;
+  isbn?: string | null;
   quantityOnHand: number;
 };
 
@@ -32,7 +33,7 @@ export type CountedLine = {
 export type StockTakeState = {
   auditId: string;
   name: string;
-  /** productId → line. Insertion order is scan order, which is how it reads. */
+  /** productId → line. Order holds the most recently scanned product first. */
   lines: Record<string, CountedLine>;
   order: string[];
   /** Barcodes scanned that match no product, kept so nothing is silently lost. */
@@ -48,7 +49,7 @@ function normaliseCode(code: string) {
   return code.trim().replace(/\s+/g, "").toUpperCase();
 }
 
-/** Finds the product a scanned code belongs to: its barcode, or failing that its SKU. */
+/** Matches barcodes first, then ISBNs, then SKUs. */
 export function matchProduct(
   products: readonly CountableProduct[],
   code: string,
@@ -58,6 +59,12 @@ export function matchProduct(
   return (
     products.find(
       (product) => product.barcode && normaliseCode(product.barcode) === wanted,
+    ) ??
+    products.find(
+      (product) =>
+        product.isbn &&
+        normaliseCode(product.isbn).replaceAll("-", "") ===
+          wanted.replaceAll("-", ""),
     ) ??
     products.find((product) => normaliseCode(product.sku) === wanted) ??
     null
@@ -99,7 +106,8 @@ export function scan(
     state: {
       ...state,
       lines: { ...state.lines, [product.id]: line },
-      order: existing ? state.order : [...state.order, product.id],
+      order: [product.id, ...state.order.filter((id) => id !== product.id)],
+      unknown: state.unknown.filter((item) => item !== normaliseCode(code)),
     },
     matched: product,
   };
@@ -160,7 +168,7 @@ export function pending(state: StockTakeState) {
     .map((line) => ({ productId: line.productId, counted: line.counted }));
 }
 
-/** The lines in scan order, with the variance worked out. */
+/** The lines in latest-scan order, with the variance worked out. */
 export function countedLines(state: StockTakeState) {
   return state.order.flatMap((id) => {
     const line = state.lines[id];

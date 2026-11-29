@@ -56,6 +56,9 @@ export function ProductEditModal({
       }),
       queryClient.invalidateQueries({ queryKey: ["commerce", "movements"] }),
       queryClient.invalidateQueries({ queryKey: ["commerce", "inventory"] }),
+      queryClient.invalidateQueries({
+        queryKey: ["commerce", "countable-products"],
+      }),
     ]);
   };
 

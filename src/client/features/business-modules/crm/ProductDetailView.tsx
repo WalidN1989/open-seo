@@ -56,6 +56,9 @@ export function CrmProductDetailView() {
           queryKey: ["commerce", "product", productId],
         }),
         queryClient.invalidateQueries({ queryKey: ["commerce", "products"] }),
+        queryClient.invalidateQueries({
+          queryKey: ["commerce", "countable-products"],
+        }),
       ]);
       toast.success(
         status === "archived" ? "Product archived" : "Product restored",

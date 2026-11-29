@@ -24,6 +24,7 @@ const products = [
     name: "The Game of Words",
     sku: "BX-325",
     barcode: "8906136230651",
+    isbn: "978-1-63047-477-5",
     quantityOnHand: 0,
   },
 ];
@@ -55,9 +56,24 @@ describe("scan", () => {
     expect(scan(state, products, "5555").state.unknown).toEqual(["5555"]);
   });
 
-  it("keeps lines in the order they were first scanned", () => {
+  it("matches a separately entered ISBN and clears its earlier warning after a rescan", () => {
+    const code = "9781630474775";
+    let state = scan(startSession("a1", "s"), [], code).state;
+    state = scan(state, [], "unrelated").state;
+    state = scan(state, products, code).state;
+    expect(countedLines(state)).toMatchObject([
+      { productId: "p2", counted: 1 },
+    ]);
+    expect(state.unknown).toEqual(["UNRELATED"]);
+  });
+
+  it("moves the latest scanned title to the top, including repeat scans", () => {
     let state = scan(startSession("a1", "s"), products, "8906136230651").state;
     state = scan(state, products, "9781529146189").state;
+    expect(countedLines(state).map((line) => line.sku)).toEqual([
+      "BX0228",
+      "BX-325",
+    ]);
     state = scan(state, products, "8906136230651").state;
     expect(countedLines(state).map((line) => line.sku)).toEqual([
       "BX-325",
