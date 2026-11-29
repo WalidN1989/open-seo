@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   listMovements: vi.fn(),
   findMovementByReference: vi.fn(),
   applyMovements: vi.fn(),
+  publishAuditWithMovements: vi.fn(),
   createAudit: vi.fn(),
   listAudits: vi.fn(),
   getAudit: vi.fn(),
@@ -34,6 +35,7 @@ vi.mock("../repositories/InventoryRepository", () => ({
     listMovements: mocks.listMovements,
     findMovementByReference: mocks.findMovementByReference,
     applyMovements: mocks.applyMovements,
+    publishAuditWithMovements: mocks.publishAuditWithMovements,
     createAudit: mocks.createAudit,
     listAudits: mocks.listAudits,
     getAudit: mocks.getAudit,
@@ -73,6 +75,9 @@ beforeEach(() => {
     inventoryMode: "multi",
   });
   mocks.applyMovements.mockResolvedValue(undefined);
+  mocks.publishAuditWithMovements.mockImplementation(
+    (_org: string, id: string) => ({ id, status: "published" }),
+  );
   mocks.findMovementByReference.mockResolvedValue(null);
   mocks.listBalances.mockResolvedValue([]);
   mocks.setAuditStatus.mockImplementation(
@@ -91,7 +96,7 @@ describe("stock invariants", () => {
         quantityDelta: -3,
       }),
     ).rejects.toThrow("This would take stock below zero.");
-    expect(mocks.applyMovements).not.toHaveBeenCalled();
+    expect(mocks.publishAuditWithMovements).not.toHaveBeenCalled();
   });
 
   it("allows a movement that lands exactly on zero", async () => {
@@ -156,7 +161,7 @@ describe("audit lifecycle", () => {
     const result = await InventoryService.publishAudit(ORG, USER, "a1");
     // A zero movement records that the unchanged line was counted too.
     expect(result.movementCount).toBe(2);
-    expect(mocks.applyMovements).toHaveBeenCalledWith(ORG, [
+    expect(mocks.publishAuditWithMovements).toHaveBeenCalledWith(ORG, "a1", [
       expect.objectContaining({ productId: "p1", quantityDelta: 2 }),
       expect.objectContaining({ productId: "p2", quantityDelta: 0 }),
     ]);
@@ -219,7 +224,7 @@ describe("idempotency", () => {
     const result = await InventoryService.publishAudit(ORG, USER, "a1");
 
     expect(result.movementCount).toBe(0);
-    expect(mocks.applyMovements).toHaveBeenCalledWith(ORG, []);
+    expect(mocks.publishAuditWithMovements).toHaveBeenCalledWith(ORG, "a1", []);
   });
 
   it("does not revert the same audit twice", async () => {

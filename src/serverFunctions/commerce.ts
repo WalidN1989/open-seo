@@ -161,6 +161,17 @@ export const createInventoryAudit = createServerFn({ method: "POST" })
     InventoryService.createAudit(context.organizationId, context.userId, data),
   );
 
+export const deleteInventoryAuditDraft = createServerFn({ method: "POST" })
+  .middleware(requireAuthenticatedContext)
+  .validator(auditIdSchema)
+  .handler(({ context, data }) =>
+    InventoryService.deleteDraftAudit(
+      context.organizationId,
+      context.userId,
+      data.auditId,
+    ),
+  );
+
 export const recordInventoryAuditCount = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(recordAuditCountSchema)

@@ -69,6 +69,40 @@ async function quantities(productId: string) {
 }
 
 describe("branch inventory on a real migrated database", () => {
+  it("restricts draft deletion and blocks a stale publish", async () => {
+    const id = await product();
+    const audit = await inventory.createAudit(ORG_A, USER_OWNER_A, {
+      name: "Disposable draft",
+      branchId: second,
+    });
+    await inventory.recordAuditCount(ORG_A, USER_OWNER_A, {
+      auditId: audit.id,
+      productId: id,
+      countedQuantity: 2,
+    });
+    await expect(
+      inventory.deleteDraftAudit(ORG_B, USER_OWNER_B, audit.id),
+    ).rejects.toThrow();
+    await expect(
+      inventory.deleteDraftAudit(ORG_A, USER_STAFF_A, audit.id),
+    ).rejects.toThrow();
+    await inventory.deleteDraftAudit(ORG_A, USER_OWNER_A, audit.id);
+    expect(await repository.listAuditItems(ORG_A, audit.id)).toHaveLength(0);
+    expect(
+      await repository.publishAuditWithMovements(ORG_A, audit.id, [
+        {
+          branchId: second,
+          productId: id,
+          movementType: "audit",
+          quantityDelta: 2,
+          referenceType: "inventory_audit",
+          referenceId: audit.id,
+        },
+      ]),
+    ).toBeNull();
+    expect(await repository.getBalance(ORG_A, id, second)).toBeNull();
+  });
+
   it("keeps single-location products at the default branch until opted in", async () => {
     const id = await product("single");
     await inventory.adjustStock(ORG_A, USER_OWNER_A, {
@@ -218,6 +252,9 @@ describe("branch inventory on a real migrated database", () => {
       countedQuantity: 0,
     });
     await inventory.publishAudit(ORG_A, USER_OWNER_A, audit.id);
+    await expect(
+      inventory.deleteDraftAudit(ORG_A, USER_OWNER_A, audit.id),
+    ).rejects.toThrow();
     expect(
       (await repository.getBalance(ORG_A, id, second))?.quantityOnHand,
     ).toBe(0);

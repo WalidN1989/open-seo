@@ -1,3 +1,4 @@
+import { deleteDraftAudit, requireDraftAudit } from "./inventoryDraftAudits";
 import { tellTheOwner } from "./inventoryNotification";
 import { BusinessModuleService } from "@/server/features/business-modules/services/BusinessModuleService";
 import { AppError } from "@/server/lib/errors";
@@ -272,13 +273,14 @@ async function publishAudit(
   }
 
   await assertWouldNotGoNegative(organizationId, movements, audit.branchId);
-  await InventoryRepository.applyMovements(organizationId, movements);
-
-  const published = await InventoryRepository.setAuditStatus(
+  const published = await InventoryRepository.publishAuditWithMovements(
     organizationId,
     auditId,
-    "published",
+    movements,
   );
+  if (published?.status !== "published") {
+    throw new AppError("CONFLICT", "This audit can no longer be published.");
+  }
   return { audit: published, movementCount: movements.length };
 }
 
@@ -378,6 +380,8 @@ async function submitAudit(
     audit.id,
     "submitted",
   );
+  if (!submitted)
+    throw new AppError("CONFLICT", "This draft can no longer be submitted.");
   // Awaited, not fired and forgotten: an email the runtime cancels halfway
   // is an owner who never hears that a count is waiting. A failure to send
   // does not undo the submission.
@@ -396,18 +400,6 @@ async function requireCountedAudit(organizationId: string, auditId: string) {
   const audit = await InventoryRepository.getAudit(organizationId, auditId);
   if (!audit) throw new AppError("NOT_FOUND");
   if (audit.status !== "draft" && audit.status !== "submitted") {
-    throw new AppError(
-      "VALIDATION_ERROR",
-      "This audit has already been published.",
-    );
-  }
-  return audit;
-}
-
-async function requireDraftAudit(organizationId: string, auditId: string) {
-  const audit = await InventoryRepository.getAudit(organizationId, auditId);
-  if (!audit) throw new AppError("NOT_FOUND");
-  if (audit.status !== "draft") {
     throw new AppError(
       "VALIDATION_ERROR",
       "This audit has already been published.",
@@ -467,6 +459,7 @@ export const InventoryService = {
   createAudit,
   listAudits,
   getAudit,
+  deleteDraftAudit,
   recordAuditCount,
   publishAudit,
   revertAudit,

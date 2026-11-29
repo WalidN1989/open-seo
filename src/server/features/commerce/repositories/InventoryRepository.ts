@@ -1,7 +1,8 @@
-import { and, desc, eq, inArray, lte, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { runBatch } from "@/db/runBatch";
 import {
+  commerceInventoryAudits,
   commerceInventoryBalances,
   commerceProducts,
   commerceStockMovements,
@@ -9,17 +10,15 @@ import {
 
 import { InventoryAuditRepository } from "./InventoryAuditRepository";
 import { BranchRepository } from "./BranchRepository";
+import {
+  inventoryMovementStatements,
+  type StockMovementDraft,
+} from "./inventoryMovementStatements";
 
-export type StockMovementDraft = {
-  branchId?: string;
-  productId: string;
-  movementType: "receipt" | "sale" | "return" | "adjustment" | "audit";
-  quantityDelta: number;
-  reason?: string | null;
-  referenceType?: string | null;
-  referenceId?: string | null;
-  actorUserId?: string | null;
-};
+export {
+  inventoryMovementStatements,
+  type StockMovementDraft,
+} from "./inventoryMovementStatements";
 
 async function getBalance(
   organizationId: string,
@@ -157,116 +156,41 @@ async function applyMovements(
   );
 }
 
-/** Shared writes let an order's state transition guard its stock in one batch. */
-export function inventoryMovementStatements(
-  tx: Parameters<Parameters<typeof runBatch>[0]>[0],
+/** Serialize publishing with deletion and keep the stock ledger and audit atomic. */
+async function publishAuditWithMovements(
   organizationId: string,
+  auditId: string,
   movements: StockMovementDraft[],
-  eligible?: SQL,
 ) {
+  const publishable = and(
+    eq(commerceInventoryAudits.organizationId, organizationId),
+    eq(commerceInventoryAudits.id, auditId),
+    inArray(commerceInventoryAudits.status, ["draft", "submitted"]),
+  );
   const now = new Date().toISOString();
-  return [
-    ...movements.map((movement) => {
-      const values = {
-        id: crypto.randomUUID(),
-        organizationId,
-        branchId:
-          movement.branchId ?? BranchRepository.defaultId(organizationId),
-        productId: movement.productId,
-        movementType: movement.movementType,
-        quantityDelta: movement.quantityDelta,
-        reason: movement.reason ?? null,
-        referenceType: movement.referenceType ?? null,
-        referenceId: movement.referenceId ?? null,
-        actorUserId: movement.actorUserId ?? null,
-      };
-      return eligible
-        ? tx.insert(commerceStockMovements).select(
-            tx
-              .select({
-                id: sql<string>`${values.id}`.as("id"),
-                branchId: sql<string>`${values.branchId}`.as("branchId"),
-                organizationId: sql<string>`${organizationId}`.as(
-                  "organizationId",
-                ),
-                productId: sql<string>`${values.productId}`.as("productId"),
-                movementType: sql<string>`${values.movementType}`.as(
-                  "movementType",
-                ),
-                quantityDelta: sql<number>`${values.quantityDelta}`.as(
-                  "quantityDelta",
-                ),
-                reason: sql<string | null>`${values.reason}`.as("reason"),
-                referenceType: sql<string | null>`${values.referenceType}`.as(
-                  "referenceType",
-                ),
-                referenceId: sql<string | null>`${values.referenceId}`.as(
-                  "referenceId",
-                ),
-                actorUserId: sql<string | null>`${values.actorUserId}`.as(
-                  "actorUserId",
-                ),
-                createdAt: sql<string>`${now}`.as("createdAt"),
-              })
-              .from(sql`(select 1) as eligible_movement`)
-              .where(eligible),
-          )
-        : tx.insert(commerceStockMovements).values(values);
-    }),
-    ...movements.flatMap((movement) => {
-      const branchId =
-        movement.branchId ?? BranchRepository.defaultId(organizationId);
-      const id = crypto.randomUUID();
-      return [
-        eligible
-          ? tx
-              .insert(commerceInventoryBalances)
-              .select(
-                tx
-                  .select({
-                    id: sql<string>`${id}`.as("id"),
-                    branchId: sql<string>`${branchId}`.as("branchId"),
-                    organizationId: sql<string>`${organizationId}`.as(
-                      "organizationId",
-                    ),
-                    productId: sql<string>`${movement.productId}`.as(
-                      "productId",
-                    ),
-                    quantityOnHand: sql<number>`0`.as("quantityOnHand"),
-                    updatedAt: sql<string>`${now}`.as("updatedAt"),
-                  })
-                  .from(sql`(select 1) as eligible_balance`)
-                  .where(eligible),
-              )
-              .onConflictDoNothing()
-          : tx
-              .insert(commerceInventoryBalances)
-              .values({
-                id,
-                organizationId,
-                branchId,
-                productId: movement.productId,
-                quantityOnHand: 0,
-                updatedAt: now,
-              })
-              .onConflictDoNothing(),
+  await runBatch((tx) => [
+    // Acquire the audit row's write lock before touching the stock ledger.
+    tx
+      .update(commerceInventoryAudits)
+      .set({ updatedAt: now })
+      .where(publishable),
+    ...inventoryMovementStatements(
+      tx,
+      organizationId,
+      movements,
+      exists(
         tx
-          .update(commerceInventoryBalances)
-          .set({
-            quantityOnHand: sql`case when ${commerceInventoryBalances.quantityOnHand} + ${movement.quantityDelta} < 0 then null else ${commerceInventoryBalances.quantityOnHand} + ${movement.quantityDelta} end`,
-            updatedAt: now,
-          })
-          .where(
-            and(
-              eq(commerceInventoryBalances.organizationId, organizationId),
-              eq(commerceInventoryBalances.branchId, branchId),
-              eq(commerceInventoryBalances.productId, movement.productId),
-              eligible,
-            ),
-          ),
-      ];
-    }),
-  ];
+          .select({ id: commerceInventoryAudits.id })
+          .from(commerceInventoryAudits)
+          .where(publishable),
+      ),
+    ),
+    tx
+      .update(commerceInventoryAudits)
+      .set({ status: "published", publishedAt: now, updatedAt: now })
+      .where(publishable),
+  ]);
+  return InventoryAuditRepository.getAudit(organizationId, auditId);
 }
 
 /**
@@ -401,6 +325,7 @@ async function reconcileToQuantity(
 
 export const InventoryRepository = {
   ...InventoryAuditRepository,
+  publishAuditWithMovements,
   reconcileToQuantity,
   getBalance,
   listBalances,

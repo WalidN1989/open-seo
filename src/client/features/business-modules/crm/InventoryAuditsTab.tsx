@@ -21,6 +21,7 @@ import {
 } from "@/serverFunctions/commerce";
 import { getBusinessModuleAccess } from "@/serverFunctions/business-modules";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { DeleteInventoryDraftButton } from "./DeleteInventoryDraftButton";
 import {
   ErrorState,
   INVENTORY_AUDITS_KEY as AUDITS_KEY,
@@ -37,7 +38,6 @@ export function AuditsTab({ branchId }: { branchId: string }) {
     queryKey: [...AUDITS_KEY, branchId],
     queryFn: () => listInventoryAudits({ data: { branchId } }),
   });
-
   const create = useMutation({
     mutationFn: (name: string) =>
       createInventoryAudit({ data: { name, branchId } }),
@@ -152,6 +152,13 @@ export function AuditsTab({ branchId }: { branchId: string }) {
                       >
                         <Eye className="size-3.5" /> View
                       </button>
+                      {audit.status === "draft" ? (
+                        <DeleteInventoryDraftButton
+                          auditId={audit.id}
+                          auditName={audit.name}
+                          branchId={branchId}
+                        />
+                      ) : null}
                     </td>
                   </tr>
                 ))}

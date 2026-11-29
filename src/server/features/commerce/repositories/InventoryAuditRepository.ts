@@ -1,12 +1,39 @@
 import { runBatch } from "@/db/runBatch";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, notExists } from "drizzle-orm";
 import { db } from "@/db";
 import {
   commerceInventoryAuditItems,
   commerceInventoryAudits,
   commerceProducts,
+  commerceStockMovements,
 } from "@/db/schema";
 import { BranchRepository } from "./BranchRepository";
+
+async function deleteDraftAudit(organizationId: string, auditId: string) {
+  const [deleted] = await db
+    .delete(commerceInventoryAudits)
+    .where(
+      and(
+        eq(commerceInventoryAudits.id, auditId),
+        eq(commerceInventoryAudits.organizationId, organizationId),
+        eq(commerceInventoryAudits.status, "draft"),
+        notExists(
+          db
+            .select({ id: commerceStockMovements.id })
+            .from(commerceStockMovements)
+            .where(
+              and(
+                eq(commerceStockMovements.organizationId, organizationId),
+                eq(commerceStockMovements.referenceType, "inventory_audit"),
+                eq(commerceStockMovements.referenceId, auditId),
+              ),
+            ),
+        ),
+      ),
+    )
+    .returning({ id: commerceInventoryAudits.id });
+  return deleted ?? null;
+}
 
 async function createAudit(
   organizationId: string,
@@ -166,6 +193,9 @@ async function setAuditStatus(
       and(
         eq(commerceInventoryAudits.id, auditId),
         eq(commerceInventoryAudits.organizationId, organizationId),
+        status === "submitted"
+          ? eq(commerceInventoryAudits.status, "draft")
+          : undefined,
       ),
     )
     .returning();
@@ -174,6 +204,7 @@ async function setAuditStatus(
 
 export const InventoryAuditRepository = {
   createAudit,
+  deleteDraftAudit,
   createImportedAudit,
   listAudits,
   getAudit,
