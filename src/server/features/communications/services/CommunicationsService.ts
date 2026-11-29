@@ -122,6 +122,19 @@ async function whatsappWorkspace(organizationId: string, userId: string) {
     members,
   };
 }
+
+async function markWhatsappConversationRead(
+  organizationId: string,
+  userId: string,
+  data: { conversationId: string; inboundMessageId: string },
+) {
+  await BusinessModuleService.requireAccess(organizationId, userId, "whatsapp");
+  await CommunicationsRepository.markWhatsappConversationRead(
+    organizationId,
+    data.conversationId,
+    data.inboundMessageId,
+  );
+}
 /**
  * The tabs that are not the inbox. Fetched when one of them is opened, so
  * the inbox's poll does not carry five collections nobody is looking at.
@@ -2114,5 +2127,6 @@ export const CommunicationsService = {
   verifyMetaWebhook,
   voiceWorkspace,
   whatsappWorkspace,
+  markWhatsappConversationRead,
   whatsappOperations,
 };

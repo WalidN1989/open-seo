@@ -45,7 +45,7 @@ beforeAll(async () => {
       contact_id TEXT, assigned_member_id TEXT, external_conversation_id TEXT,
       status TEXT NOT NULL, opted_out_at TEXT, reply_mode TEXT NOT NULL,
       reply_revision INTEGER NOT NULL, last_auto_reply_key TEXT,
-      last_message_at TEXT, created_at TEXT NOT NULL
+      unread_inbound_message_id TEXT, last_message_at TEXT, created_at TEXT NOT NULL
     );
     CREATE TABLE whatsapp_contact_profiles (
       id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, contact_id TEXT NOT NULL,
@@ -81,9 +81,9 @@ beforeEach(async () => {
       ('stopped-profile', 'org', 'stopped', 1, 0, 1, 'now'),
       ('no-consent-profile', 'org', 'no-consent', 0, 0, 1, 'now');
     INSERT INTO whatsapp_conversations VALUES
-      ('eligible-chat', 'org', 'connection', 'eligible', NULL, '+101', 'open', NULL, 'auto', 0, NULL, 'now', 'now'),
-      ('stopped-chat', 'org', 'connection', 'stopped', NULL, '+102', 'open', 'now', 'auto', 0, NULL, 'now', 'now'),
-      ('no-consent-chat', 'org', 'connection', 'no-consent', NULL, '+103', 'open', NULL, 'auto', 0, NULL, 'now', 'now');
+      ('eligible-chat', 'org', 'connection', 'eligible', NULL, '+101', 'open', NULL, 'auto', 0, NULL, NULL, 'now', 'now'),
+      ('stopped-chat', 'org', 'connection', 'stopped', NULL, '+102', 'open', 'now', 'auto', 0, NULL, NULL, 'now', 'now'),
+      ('no-consent-chat', 'org', 'connection', 'no-consent', NULL, '+103', 'open', NULL, 'auto', 0, NULL, NULL, 'now', 'now');
   `);
 });
 

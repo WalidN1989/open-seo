@@ -577,6 +577,7 @@ export const whatsappConversations = pgTable(
     replyRevision: integer("reply_revision").notNull().default(0),
     lastAutoReplyKey: text("last_auto_reply_key"),
     lastMessageAt: text("last_message_at"),
+    unreadInboundMessageId: text("unread_inbound_message_id"),
     createdAt: createdAt(),
   },
   (table) => [

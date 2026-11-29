@@ -8,6 +8,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   getTableColumns,
   inArray,
   isNotNull,
@@ -131,59 +132,56 @@ async function ingestWhatsappMessage(
       lastMessageAt: message.receivedAt,
     });
   }
-  // The select above catches the ordinary replay; this catches the concurrent
-  // one. Without it the unique index raises, the handler 500s, and Meta
-  // retries the delivery it had already stored.
-  const inserted = await db
-    .insert(whatsappMessages)
-    .values({
-      id: crypto.randomUUID(),
-      organizationId: connection.organizationId,
-      conversationId,
-      externalMessageId: message.externalMessageId,
-      direction: "inbound",
-      messageType: message.messageType,
-      body: message.body,
-      mediaId: message.mediaId,
-      mediaUrl: message.mediaUrl,
-      mediaContentType: message.mediaContentType,
-      status: "received",
-      sentAt: message.receivedAt,
-    })
-    .onConflictDoNothing()
-    .returning({ id: whatsappMessages.id });
-  if (inserted.length === 0) {
-    return { duplicate: true, conversationId: null, isNew: false };
-  }
-  if (existingConversation) {
-    await db
+  const messageId = crypto.randomUUID();
+  const optOut = optOutChange(message.body ?? null);
+  // Store the message and its unread marker together. A replay that loses the
+  // unique external-ID race has no row with this ID and cannot re-mark a chat.
+  await runBatch((tx) => [
+    tx
+      .insert(whatsappMessages)
+      .values({
+        id: messageId,
+        organizationId: connection.organizationId,
+        conversationId,
+        externalMessageId: message.externalMessageId,
+        direction: "inbound",
+        messageType: message.messageType,
+        body: message.body,
+        mediaId: message.mediaId,
+        mediaUrl: message.mediaUrl,
+        mediaContentType: message.mediaContentType,
+        status: "received",
+        sentAt: message.receivedAt,
+      })
+      .onConflictDoNothing(),
+    tx
       .update(whatsappConversations)
-      // A new message reopens a solved chat. It does not un-flag one that is
-      // waiting for a person: the customer writing again is exactly the case
-      // the flag exists for, and the assistant reads "pending" as hands-off.
       .set({
+        unreadInboundMessageId: messageId,
         lastMessageAt: message.receivedAt,
         status: sql`case when ${whatsappConversations.status} = 'pending' then 'pending' else 'open' end`,
+        ...(optOut
+          ? { optedOutAt: optOut === "out" ? message.receivedAt : null }
+          : {}),
       })
       .where(
         and(
           eq(whatsappConversations.id, conversationId),
           eq(whatsappConversations.organizationId, connection.organizationId),
+          exists(
+            tx
+              .select({ id: whatsappMessages.id })
+              .from(whatsappMessages)
+              .where(eq(whatsappMessages.id, messageId)),
+          ),
         ),
-      );
-  }
-  const optOut = optOutChange(message.body ?? null);
-  if (optOut) {
-    await db
-      .update(whatsappConversations)
-      .set({ optedOutAt: optOut === "out" ? message.receivedAt : null })
-      .where(
-        and(
-          eq(whatsappConversations.id, conversationId),
-          eq(whatsappConversations.organizationId, connection.organizationId),
-        ),
-      );
-  }
+      ),
+  ]);
+  const [inserted] = await db
+    .select({ id: whatsappMessages.id })
+    .from(whatsappMessages)
+    .where(eq(whatsappMessages.id, messageId));
+  if (!inserted) return { duplicate: true, conversationId: null, isNew: false };
   return { duplicate: false, conversationId, isNew: !existingConversation };
 }
 
@@ -622,6 +620,24 @@ async function getWhatsappWorkspace(organizationId: string) {
     contactAttributes,
     internalNotes,
   };
+}
+
+/** A stale transcript must never acknowledge a newer arrival. */
+async function markWhatsappConversationRead(
+  organizationId: string,
+  conversationId: string,
+  inboundMessageId: string,
+) {
+  await db
+    .update(whatsappConversations)
+    .set({ unreadInboundMessageId: null })
+    .where(
+      and(
+        eq(whatsappConversations.organizationId, organizationId),
+        eq(whatsappConversations.id, conversationId),
+        eq(whatsappConversations.unreadInboundMessageId, inboundMessageId),
+      ),
+    );
 }
 
 /** Templates, campaigns, automations, orders and counts: their own tabs. */
@@ -1619,6 +1635,7 @@ export const CommunicationsRepository = {
   listMatchingWhatsappAutomations,
   memberBelongsToOrganization,
   getWhatsappWorkspace,
+  markWhatsappConversationRead,
   getWhatsappOperations,
   getWhatsappCampaignContext,
   whatsappCampaignRecipientAllowed,
