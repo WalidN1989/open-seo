@@ -56,6 +56,7 @@ const runtimeVariableNames = [
   "TURNSTILE_SECRET_KEY",
   "TURNSTILE_SITE_KEY",
   "VOICE_AI_MODEL",
+  "WHATSAPP_ORDER_ALERT",
   "WHATSAPP_REPLY_RUNNER_URL",
   "WEB_PUSH_VAPID_PRIVATE_KEY",
   "WEB_PUSH_VAPID_PUBLIC_KEY",
@@ -71,7 +72,13 @@ if (!outputPath) {
 const contents = runtimeVariableNames
   .flatMap((name) => {
     const value = process.env[name];
-    return value === undefined ? [] : [`${name}=${JSON.stringify(value)}`];
+    if (value === undefined) return [];
+    // Wrangler strips the outer dotenv quotes but leaves escaped double quotes.
+    // Keep the JSON intact so the worker can parse the alert configuration.
+    if (name === "WHATSAPP_ORDER_ALERT") {
+      return [`${name}='${value.replaceAll("'", "\\u0027")}'`];
+    }
+    return [`${name}=${JSON.stringify(value)}`];
   })
   .join("\n");
 
