@@ -79,6 +79,7 @@ const OPERATIONS_SECTIONS = new Set([
   "Campaigns",
   "Automation",
   "Order Requests",
+  "Completed",
   "Reports",
 ]);
 
@@ -92,6 +93,7 @@ const whatsappSections = [
   "Instant Answers",
   "Questions & Blog",
   "Order Requests",
+  "Completed",
   "Reports",
   "Settings",
 ] as const;
@@ -642,13 +644,19 @@ export function WhatsappWorkspace({
       contact?.whatsappPhone,
     ].some((value) => value?.toLowerCase().includes(term));
   });
-  const isSettings = !["Inbox", "Contacts", "Order Requests"].includes(
-    activeSection,
+  const workspaceTabs = [
+    "Inbox",
+    "Contacts",
+    "Order Requests",
+    "Completed",
+  ] as const;
+  const isSettings = !workspaceTabs.some(
+    (section) => section === activeSection,
   );
   return (
     <div className="wa-workspace">
       <nav aria-label="WhatsApp workspace" className="wa-navigation">
-        {(["Inbox", "Contacts", "Order Requests"] as const).map((section) => (
+        {workspaceTabs.map((section) => (
           <button
             key={section}
             aria-current={activeSection === section ? "page" : undefined}
@@ -672,12 +680,14 @@ export function WhatsappWorkspace({
         <button
           className={`btn btn-sm ml-auto ${isSettings ? "wa-settings-active" : "btn-ghost"}`}
           aria-current={isSettings ? "page" : undefined}
+          aria-label="Settings"
           onClick={() => {
             setActiveSection("Automation");
             setForm(null);
           }}
         >
-          <Settings2 className="size-4" /> Settings
+          <Settings2 className="size-4" />{" "}
+          <span className="hidden min-[390px]:inline">Settings</span>
         </button>
       </nav>
       <div className={isSettings ? "wa-settings-layout" : "wa-content"}>
@@ -1862,9 +1872,12 @@ export function WhatsappWorkspace({
               )}
             </Panel>
           ) : null}
-          {activeSection === "Order Requests" ? (
+          {activeSection === "Order Requests" ||
+          activeSection === "Completed" ? (
             <OrderRequestsSection
+              key={activeSection}
               requests={ops?.orders ?? []}
+              completed={activeSection === "Completed"}
               onCreate={() => setForm("order")}
               onOpenChat={(id) => {
                 setSelectedConversationId(id);

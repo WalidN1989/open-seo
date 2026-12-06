@@ -6,7 +6,10 @@ import { formatMoney } from "@/shared/currencies";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import type { getWhatsappOperations } from "@/serverFunctions/communications";
 import { convertWhatsappOrderRequest } from "@/serverFunctions/commerce";
-import { updateWhatsappOrderRequest } from "@/serverFunctions/whatsappOrderRequests";
+import {
+  fulfillWhatsappOrderRequest,
+  updateWhatsappOrderRequest,
+} from "@/serverFunctions/whatsappOrderRequests";
 
 type Request = Awaited<
   ReturnType<typeof getWhatsappOperations>
@@ -21,17 +24,23 @@ const LABELS = {
 
 export function OrderRequestsSection({
   requests,
+  completed,
   onCreate,
   onOpenChat,
 }: {
   requests: Request[];
+  completed: boolean;
   onCreate: () => void;
   onOpenChat: (id: string) => void;
 }) {
   const [search, setSearch] = useState("");
   const [notifying, setNotifying] = useState<Request | null>(null);
   const term = search.trim().toLowerCase();
-  const rows = requests.filter((row) =>
+  const sectionTitle = completed ? "Completed orders" : "Order requests";
+  const sectionRows = requests.filter(
+    (row) => (row.status === "completed") === completed,
+  );
+  const rows = sectionRows.filter((row) =>
     [row.summary, row.customerName, row.customerPhone].some((value) =>
       value?.toLowerCase().includes(term),
     ),
@@ -40,8 +49,10 @@ export function OrderRequestsSection({
     <section className="rounded-xl border border-base-300 bg-base-100">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 p-4">
         <h2 className="font-semibold">
-          Order requests{" "}
-          <span className="badge badge-ghost badge-sm">{requests.length}</span>
+          {sectionTitle}{" "}
+          <span className="badge badge-ghost badge-sm">
+            {sectionRows.length}
+          </span>
         </h2>
         <div className="flex flex-wrap gap-2">
           <input
@@ -51,16 +62,18 @@ export function OrderRequestsSection({
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
-          <button className="btn btn-primary btn-sm" onClick={onCreate}>
-            + Order request
-          </button>
+          {!completed && (
+            <button className="btn btn-primary btn-sm" onClick={onCreate}>
+              + Order request
+            </button>
+          )}
         </div>
       </div>
       <div className="lg:overflow-x-auto">
         <table
           className="table table-sm block lg:table"
           role="table"
-          aria-label="Order requests"
+          aria-label={sectionTitle}
         >
           <thead className="hidden lg:table-header-group">
             <tr>
@@ -92,9 +105,11 @@ export function OrderRequestsSection({
         </table>
         {!rows.length && (
           <p className="p-6 text-center text-base-content/60">
-            {requests.length
+            {sectionRows.length
               ? "No matching requests."
-              : "No order requests yet."}
+              : completed
+                ? "No completed orders yet."
+                : "No active order requests."}
           </p>
         )}
       </div>
@@ -134,6 +149,17 @@ function RequestRow({
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
+  const fulfill = useMutation({
+    mutationFn: () =>
+      fulfillWhatsappOrderRequest({ data: { requestId: row.id } }),
+    onSuccess: async () => {
+      await refresh();
+      toast.success("Order moved to Completed");
+    },
+    onError: (error) => toast.error(getStandardErrorMessage(error)),
+  });
+  const completed = row.status === "completed";
+  const busy = update.isPending || convert.isPending || fulfill.isPending;
   const locked = Boolean(row.notificationState);
   return (
     <tr className="order-request-row" role="row">
@@ -185,7 +211,7 @@ function RequestRow({
           className="input input-bordered input-sm w-full min-w-0 lg:w-36"
           aria-label={`Expected arrival for ${row.summary}`}
           value={row.expectedArrival ?? ""}
-          disabled={locked || update.isPending}
+          disabled={completed || locked || busy}
           onChange={(event) =>
             update.mutate({
               data: {
@@ -198,7 +224,9 @@ function RequestRow({
       </td>
       <td role="cell">
         <span className="order-request-label">Status</span>
-        {locked ? (
+        {completed ? (
+          <span className="badge badge-success">Completed</span>
+        ) : locked ? (
           <div>
             <span className="badge badge-ghost">
               {row.notificationState === "sent"
@@ -216,7 +244,7 @@ function RequestRow({
             className="select select-bordered select-sm max-w-full"
             aria-label={`Status for ${row.summary}`}
             value={row.status}
-            disabled={update.isPending}
+            disabled={busy}
             onChange={(event) => {
               const status = STATUSES.find(
                 (value) => value === event.target.value,
@@ -235,27 +263,47 @@ function RequestRow({
       </td>
       <td className="order-request-wide" role="cell">
         <div className="flex flex-wrap items-start gap-2 lg:flex-col">
-          <button
-            className="btn btn-primary btn-xs"
-            disabled={
-              locked ||
-              row.status !== "available" ||
-              !row.conversationId ||
-              !row.customerPhone
-            }
-            onClick={onNotify}
-          >
-            Notify customer
-          </button>
+          {!completed && (
+            <button
+              className="btn btn-primary btn-xs"
+              disabled={
+                busy ||
+                locked ||
+                row.status !== "available" ||
+                !row.conversationId ||
+                !row.customerPhone
+              }
+              onClick={onNotify}
+            >
+              Notify customer
+            </button>
+          )}
           {row.externalOrderId ? (
             <span className="badge badge-ghost badge-sm">Order created</span>
-          ) : (
+          ) : !completed ? (
             <button
               className="btn btn-outline btn-xs"
-              disabled={convert.isPending}
+              disabled={busy}
               onClick={() => convert.mutate()}
             >
               Create draft order
+            </button>
+          ) : null}
+          {!completed && (
+            <button
+              className="btn btn-outline btn-xs"
+              disabled={busy || row.notificationState === "sending"}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    "Mark this request fulfilled and move it to Completed?",
+                  )
+                ) {
+                  fulfill.mutate();
+                }
+              }}
+            >
+              Mark fulfilled
             </button>
           )}
         </div>

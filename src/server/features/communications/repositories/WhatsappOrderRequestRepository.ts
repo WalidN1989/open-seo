@@ -1,4 +1,13 @@
-import { and, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
   businessSettings,
@@ -77,7 +86,27 @@ async function update(
       and(
         eq(whatsappOrderRequests.organizationId, organizationId),
         eq(whatsappOrderRequests.id, requestId),
+        ne(whatsappOrderRequests.status, "completed"),
         isNull(whatsappOrderRequests.notificationState),
+      ),
+    )
+    .returning();
+  return row ?? null;
+}
+async function fulfill(organizationId: string, requestId: string) {
+  const [row] = await db
+    .update(whatsappOrderRequests)
+    .set({ status: "completed", updatedAt: new Date().toISOString() })
+    .where(
+      and(
+        eq(whatsappOrderRequests.organizationId, organizationId),
+        eq(whatsappOrderRequests.id, requestId),
+        ne(whatsappOrderRequests.status, "completed"),
+        // A send owns the current status until its receipt is recorded.
+        or(
+          isNull(whatsappOrderRequests.notificationState),
+          ne(whatsappOrderRequests.notificationState, "sending"),
+        ),
       ),
     )
     .returning();
@@ -133,6 +162,7 @@ export const WhatsappOrderRequestRepository = {
   list,
   get,
   update,
+  fulfill,
   claim,
   finish,
 };

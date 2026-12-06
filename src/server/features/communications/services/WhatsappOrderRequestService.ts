@@ -29,6 +29,35 @@ async function update(
     );
   return row;
 }
+async function fulfill(
+  organizationId: string,
+  userId: string,
+  requestId: string,
+) {
+  await BusinessModuleService.requireAccess(
+    organizationId,
+    userId,
+    "whatsapp",
+    "manage",
+  );
+  const row = await Repo.fulfill(organizationId, requestId);
+  if (!row) {
+    const current = await Repo.get(organizationId, requestId);
+    if (current?.status === "completed") return;
+    if (!current) throw new AppError("NOT_FOUND");
+    throw new AppError(
+      "CONFLICT",
+      "Wait for the customer notification to finish, then try again.",
+    );
+  }
+  await BusinessAuditRepository.record({
+    organizationId,
+    actorUserId: userId,
+    action: "whatsapp.order_request.completed",
+    targetType: "whatsapp_order_request",
+    targetId: row.id,
+  });
+}
 async function preview(
   organizationId: string,
   userId: string,
@@ -182,4 +211,4 @@ async function notify(
   });
   return Repo.get(organizationId, request.id);
 }
-export const WhatsappOrderRequestService = { update, preview, notify };
+export const WhatsappOrderRequestService = { update, fulfill, preview, notify };

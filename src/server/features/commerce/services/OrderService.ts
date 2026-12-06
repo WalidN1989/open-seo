@@ -300,6 +300,13 @@ async function convertOrderRequest(
     if (existing) return existing;
   }
 
+  if (request.status === "completed") {
+    throw new AppError(
+      "CONFLICT",
+      "This WhatsApp request is already completed.",
+    );
+  }
+
   const order = await createOrder(
     organizationId,
     userId,
