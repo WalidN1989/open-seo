@@ -13,14 +13,15 @@ export async function applyActions(
     Awaited<ReturnType<typeof generateWhatsappAiReply>>
   >["actions"],
 ) {
+  const requestIds: string[] = [];
   for (const action of actions) {
     if (
       !(await Control.isCurrent(organizationId, conversationId, revision, true))
     )
-      return;
+      break;
     if (action.name === "flag_for_team") continue;
     const rawAmount = Number(action.input.amount_cents || 0);
-    await Control.createOrder(
+    const requestId = await Control.createOrder(
       organizationId,
       conversationId,
       revision,
@@ -29,7 +30,9 @@ export async function applyActions(
         : "Customer order enquiry",
       Number.isSafeInteger(rawAmount) && rawAmount >= 0 ? rawAmount : 0,
     );
+    if (requestId) requestIds.push(requestId);
   }
+  return requestIds;
 }
 
 export async function handoffFromActions(

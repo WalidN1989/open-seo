@@ -3,6 +3,7 @@ import {
   handoffFromActions,
   senderOrderLookup,
 } from "./WhatsappAssistantActions";
+import { emailWhatsappOrderRequest } from "./whatsappOrderEmail";
 import { WhatsappHandoffService } from "./WhatsappHandoffService";
 import { sendAutomaticWhatsappReply } from "./WhatsappAutomaticReplyService";
 import { WhatsappReplyControlRepository as Control } from "../repositories/WhatsappReplyControlRepository";
@@ -375,29 +376,37 @@ export async function replyToInbound(
       );
       return true;
     }
-    await applyActions(
+    const requestIds = await applyActions(
       organizationId,
       conversationId,
       revision,
       result.actions,
     );
-    if (
-      await handoffFromActions(
-        organizationId,
-        conversationId,
-        revision,
-        result.actions,
-        {
-          body,
-          verificationRequired: orderLookup.actions.length > 0,
-          handoffMessage: settings.handoffMessage,
-        },
+    try {
+      if (
+        await handoffFromActions(
+          organizationId,
+          conversationId,
+          revision,
+          result.actions,
+          {
+            body,
+            verificationRequired: orderLookup.actions.length > 0,
+            handoffMessage: settings.handoffMessage,
+          },
+        )
       )
-    )
+        return true;
+      if (!result.reply) return false;
+      await sendReply(toWhatsappText(result.reply));
       return true;
-    if (!result.reply) return false;
-    await sendReply(toWhatsappText(result.reply));
-    return true;
+    } finally {
+      await Promise.all(
+        requestIds.map((requestId) =>
+          emailWhatsappOrderRequest(organizationId, requestId),
+        ),
+      );
+    }
   } catch (error) {
     console.error("WhatsApp assistant failed; using rule fallback", error);
     return !(await current());
