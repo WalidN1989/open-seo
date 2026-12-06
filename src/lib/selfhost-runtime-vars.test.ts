@@ -26,7 +26,7 @@ it("passes the WhatsApp staff alert configuration to the self-hosted worker", ()
       },
     );
     const bindings = parseEnv(readFileSync(output, "utf8"));
-    expect(JSON.parse(bindings.WHATSAPP_ORDER_ALERT)).toEqual(alert);
+    expect(JSON.parse(bindings.WHATSAPP_ORDER_ALERT ?? "{}")).toEqual(alert);
     expect(bindings.UNDECLARED_RUNTIME_TEST_VALUE).toBeUndefined();
   } finally {
     rmSync(directory, { recursive: true, force: true });
