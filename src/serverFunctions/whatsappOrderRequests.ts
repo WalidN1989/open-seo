@@ -17,17 +17,6 @@ export const updateWhatsappOrderRequest = createServerFn({ method: "POST" })
       data,
     ),
   );
-export const fulfillWhatsappOrderRequest = createServerFn({ method: "POST" })
-  .middleware(requireAuthenticatedContext)
-  .validator(z.object({ requestId: z.string().min(1) }))
-  .handler(({ context, data }) =>
-    WhatsappOrderRequestService.fulfill(
-      context.organizationId,
-      context.userId,
-      data.requestId,
-    ),
-  );
-
 export const previewWhatsappOrderNotification = createServerFn({
   method: "GET",
 })

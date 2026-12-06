@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   access: vi.fn(),
   get: vi.fn(),
   update: vi.fn(),
+  close: vi.fn(),
   claim: vi.fn(),
   finish: vi.fn(),
   getChat: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock("../repositories/WhatsappOrderRequestRepository", () => ({
   WhatsappOrderRequestRepository: {
     get: mocks.get,
     update: mocks.update,
+    close: mocks.close,
     claim: mocks.claim,
     finish: mocks.finish,
   },
@@ -239,4 +241,24 @@ it("cannot preview an already started send as ready or hide an unexpected prefli
   await expect(service.preview("org", "staff", "r1")).rejects.toThrow(
     /Database unavailable/,
   );
+});
+
+it("records the fixed customer cancellation reason once without notifying the customer", async () => {
+  const closed = { ...request, status: "cancelled" };
+  mocks.close.mockResolvedValueOnce(closed).mockResolvedValueOnce(null);
+  const input = { requestId: "r1", status: "cancelled" as const };
+  await service.update("org", "staff", input);
+  mocks.get.mockResolvedValue(closed);
+  await service.update("org", "staff", input);
+  expect(mocks.close).toHaveBeenCalledWith("org", "r1", "cancelled");
+  expect(mocks.audit).toHaveBeenCalledExactlyOnceWith({
+    organizationId: "org",
+    actorUserId: "staff",
+    action: "whatsapp.order_request.cancelled",
+    targetType: "whatsapp_order_request",
+    targetId: "r1",
+    metadata: { reason: "Customer changed their mind" },
+  });
+  expect(mocks.reply).not.toHaveBeenCalled();
+  expect(mocks.template).not.toHaveBeenCalled();
 });
