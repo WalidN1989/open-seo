@@ -154,9 +154,9 @@ it("completes a request once while retaining the notice, blocks later edits and 
     status: "available",
     expectedArrival: "2026-12-09",
   });
-  expect(await repo.fulfill(ORG_B, "fulfillment")).toBeNull();
+  expect(await repo.close(ORG_B, "fulfillment", "completed")).toBeNull();
   expect(await repo.claim(ORG_A, "fulfillment")).toBeTruthy();
-  expect(await repo.fulfill(ORG_A, "fulfillment")).toBeNull();
+  expect(await repo.close(ORG_A, "fulfillment", "completed")).toBeNull();
   await fixture.db.insert(whatsappMessages).values({
     id: "fulfillment-notice",
     organizationId: ORG_A,
@@ -168,8 +168,8 @@ it("completes a request once while retaining the notice, blocks later edits and 
   });
   await repo.finish(ORG_A, "fulfillment", "fulfillment-notice");
   const results = await Promise.all([
-    repo.fulfill(ORG_A, "fulfillment"),
-    repo.fulfill(ORG_A, "fulfillment"),
+    repo.close(ORG_A, "fulfillment", "completed"),
+    repo.close(ORG_A, "fulfillment", "completed"),
   ]);
   expect(results.filter(Boolean)).toHaveLength(1);
   expect(await repo.get(ORG_A, "fulfillment")).toMatchObject({
@@ -181,5 +181,27 @@ it("completes a request once while retaining the notice, blocks later edits and 
   expect(await repo.claim(ORG_A, "fulfillment")).toBeNull();
   expect(
     await repo.update(ORG_A, { requestId: "fulfillment", status: "available" }),
+  ).toBeNull();
+});
+
+it("cancels only within the tenant and keeps canceled requests closed to edits, sends and fulfillment", async () => {
+  await fixture.db.insert(whatsappOrderRequests).values({
+    id: "cancel-request",
+    organizationId: ORG_A,
+    summary: "Canceled before collection",
+    status: "available",
+  });
+  expect(await repo.close(ORG_B, "cancel-request", "cancelled")).toBeNull();
+  expect(await repo.close(ORG_A, "cancel-request", "cancelled")).toMatchObject({
+    status: "cancelled",
+    summary: "Canceled before collection",
+  });
+  expect(await repo.close(ORG_A, "cancel-request", "completed")).toBeNull();
+  expect(await repo.claim(ORG_A, "cancel-request")).toBeNull();
+  expect(
+    await repo.update(ORG_A, {
+      requestId: "cancel-request",
+      status: "available",
+    }),
   ).toBeNull();
 });

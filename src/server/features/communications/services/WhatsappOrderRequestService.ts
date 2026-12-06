@@ -1,3 +1,8 @@
+import {
+  isClosedWhatsappRequestStatus,
+  whatsappCancellationReason,
+  type WhatsappClosedRequestStatus,
+} from "@/shared/whatsapp-order-status";
 import { evaluateWhatsappWindow } from "../whatsappWindow";
 import { BusinessModuleService } from "@/server/features/business-modules/services/BusinessModuleService";
 import { BusinessAuditRepository } from "@/server/features/business-modules/repositories/BusinessAuditRepository";
@@ -21,7 +26,11 @@ async function update(
     "whatsapp",
     "manage",
   );
-  const row = await Repo.update(organizationId, input);
+  const { status, ...fields } = input;
+  if (isClosedWhatsappRequestStatus(status)) {
+    return close(organizationId, userId, fields.requestId, status);
+  }
+  const row = await Repo.update(organizationId, { ...fields, status });
   if (!row)
     throw new AppError(
       "CONFLICT",
@@ -29,22 +38,23 @@ async function update(
     );
   return row;
 }
-async function fulfill(
+async function close(
   organizationId: string,
   userId: string,
   requestId: string,
+  status: WhatsappClosedRequestStatus,
 ) {
-  await BusinessModuleService.requireAccess(
-    organizationId,
-    userId,
-    "whatsapp",
-    "manage",
-  );
-  const row = await Repo.fulfill(organizationId, requestId);
+  const row = await Repo.close(organizationId, requestId, status);
   if (!row) {
     const current = await Repo.get(organizationId, requestId);
-    if (current?.status === "completed") return;
+    if (current?.status === status) return;
     if (!current) throw new AppError("NOT_FOUND");
+    if (isClosedWhatsappRequestStatus(current.status)) {
+      throw new AppError(
+        "CONFLICT",
+        "This request is already closed. Refresh the list.",
+      );
+    }
     throw new AppError(
       "CONFLICT",
       "Wait for the customer notification to finish, then try again.",
@@ -53,9 +63,12 @@ async function fulfill(
   await BusinessAuditRepository.record({
     organizationId,
     actorUserId: userId,
-    action: "whatsapp.order_request.completed",
+    action: `whatsapp.order_request.${status}`,
     targetType: "whatsapp_order_request",
     targetId: row.id,
+    ...(status === "cancelled"
+      ? { metadata: { reason: whatsappCancellationReason } }
+      : {}),
   });
 }
 async function preview(
@@ -211,4 +224,4 @@ async function notify(
   });
   return Repo.get(organizationId, request.id);
 }
-export const WhatsappOrderRequestService = { update, fulfill, preview, notify };
+export const WhatsappOrderRequestService = { update, preview, notify };

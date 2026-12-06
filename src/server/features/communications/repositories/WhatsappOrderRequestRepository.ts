@@ -1,10 +1,16 @@
 import {
+  whatsappClosedRequestStatuses,
+  type whatsappActiveRequestStatuses,
+  type WhatsappClosedRequestStatus,
+} from "@/shared/whatsapp-order-status";
+import {
   and,
   desc,
   eq,
   getTableColumns,
   isNull,
   ne,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm";
@@ -76,7 +82,9 @@ async function get(organizationId: string, requestId: string) {
 }
 async function update(
   organizationId: string,
-  input: z.infer<typeof updateWhatsappOrderRequestSchema>,
+  input: Omit<z.infer<typeof updateWhatsappOrderRequestSchema>, "status"> & {
+    status?: (typeof whatsappActiveRequestStatuses)[number];
+  },
 ) {
   const { requestId, ...values } = input;
   const [row] = await db
@@ -86,22 +94,30 @@ async function update(
       and(
         eq(whatsappOrderRequests.organizationId, organizationId),
         eq(whatsappOrderRequests.id, requestId),
-        ne(whatsappOrderRequests.status, "completed"),
+        notInArray(whatsappOrderRequests.status, [
+          ...whatsappClosedRequestStatuses,
+        ]),
         isNull(whatsappOrderRequests.notificationState),
       ),
     )
     .returning();
   return row ?? null;
 }
-async function fulfill(organizationId: string, requestId: string) {
+async function close(
+  organizationId: string,
+  requestId: string,
+  status: WhatsappClosedRequestStatus,
+) {
   const [row] = await db
     .update(whatsappOrderRequests)
-    .set({ status: "completed", updatedAt: new Date().toISOString() })
+    .set({ status, updatedAt: new Date().toISOString() })
     .where(
       and(
         eq(whatsappOrderRequests.organizationId, organizationId),
         eq(whatsappOrderRequests.id, requestId),
-        ne(whatsappOrderRequests.status, "completed"),
+        notInArray(whatsappOrderRequests.status, [
+          ...whatsappClosedRequestStatuses,
+        ]),
         // A send owns the current status until its receipt is recorded.
         or(
           isNull(whatsappOrderRequests.notificationState),
@@ -162,7 +178,7 @@ export const WhatsappOrderRequestRepository = {
   list,
   get,
   update,
-  fulfill,
+  close,
   claim,
   finish,
 };

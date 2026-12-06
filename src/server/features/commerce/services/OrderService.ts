@@ -1,3 +1,4 @@
+import { isClosedWhatsappRequestStatus } from "@/shared/whatsapp-order-status";
 import { CommerceRepository } from "../repositories/CommerceRepository";
 import { NativeOrderCreationService } from "./NativeOrderCreationService";
 import { assertProductCanUseBranch } from "./inventoryMode";
@@ -300,11 +301,8 @@ async function convertOrderRequest(
     if (existing) return existing;
   }
 
-  if (request.status === "completed") {
-    throw new AppError(
-      "CONFLICT",
-      "This WhatsApp request is already completed.",
-    );
+  if (isClosedWhatsappRequestStatus(request.status)) {
+    throw new AppError("CONFLICT", "This WhatsApp request is already closed.");
   }
 
   const order = await createOrder(

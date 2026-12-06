@@ -1,3 +1,7 @@
+import {
+  whatsappActiveRequestStatuses,
+  whatsappClosedRequestStatuses,
+} from "@/shared/whatsapp-order-status";
 import { z } from "zod";
 
 export const createWhatsappConnectionSchema = z.object({
@@ -112,7 +116,9 @@ export const createWhatsappOrderSchema = z.object({
 });
 export const updateWhatsappOrderRequestSchema = z.object({
   requestId: z.string().min(1),
-  status: z.enum(["requested", "ordered", "available"]).optional(),
+  status: z
+    .enum([...whatsappActiveRequestStatuses, ...whatsappClosedRequestStatuses])
+    .optional(),
   expectedArrival: z.iso.date().nullable().optional(),
 });
 export const notifyWhatsappOrderRequestSchema = z.object({

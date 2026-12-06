@@ -6,20 +6,27 @@ import { formatMoney } from "@/shared/currencies";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import type { getWhatsappOperations } from "@/serverFunctions/communications";
 import { convertWhatsappOrderRequest } from "@/serverFunctions/commerce";
+import { updateWhatsappOrderRequest } from "@/serverFunctions/whatsappOrderRequests";
 import {
-  fulfillWhatsappOrderRequest,
-  updateWhatsappOrderRequest,
-} from "@/serverFunctions/whatsappOrderRequests";
+  isClosedWhatsappRequestStatus,
+  whatsappActiveRequestStatuses,
+  whatsappCancellationReason,
+  whatsappClosedRequestStatuses,
+} from "@/shared/whatsapp-order-status";
 
 type Request = Awaited<
   ReturnType<typeof getWhatsappOperations>
 >["orders"][number];
-type Status = "requested" | "ordered" | "available";
-const STATUSES: Status[] = ["requested", "ordered", "available"];
+const STATUSES = [
+  ...whatsappActiveRequestStatuses,
+  ...whatsappClosedRequestStatuses,
+];
 const LABELS = {
   requested: "Pending",
   ordered: "Ordered",
   available: "Available",
+  completed: "Fulfilled",
+  cancelled: "Canceled",
 };
 
 export function OrderRequestsSection({
@@ -38,7 +45,7 @@ export function OrderRequestsSection({
   const term = search.trim().toLowerCase();
   const sectionTitle = completed ? "Completed orders" : "Order requests";
   const sectionRows = requests.filter(
-    (row) => (row.status === "completed") === completed,
+    (row) => isClosedWhatsappRequestStatus(row.status) === completed,
   );
   const rows = sectionRows.filter((row) =>
     [row.summary, row.customerName, row.customerPhone].some((value) =>
@@ -136,7 +143,12 @@ function RequestRow({
   const refresh = () => client.invalidateQueries({ queryKey: ["whatsapp"] });
   const update = useMutation({
     mutationFn: updateWhatsappOrderRequest,
-    onSuccess: refresh,
+    onSuccess: async (_, { data }) => {
+      await refresh();
+      if (isClosedWhatsappRequestStatus(data.status)) {
+        toast.success("Request moved to Completed");
+      }
+    },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
   const convert = useMutation({
@@ -149,18 +161,16 @@ function RequestRow({
     },
     onError: (error) => toast.error(getStandardErrorMessage(error)),
   });
-  const fulfill = useMutation({
-    mutationFn: () =>
-      fulfillWhatsappOrderRequest({ data: { requestId: row.id } }),
-    onSuccess: async () => {
-      await refresh();
-      toast.success("Order moved to Completed");
-    },
-    onError: (error) => toast.error(getStandardErrorMessage(error)),
-  });
-  const completed = row.status === "completed";
-  const busy = update.isPending || convert.isPending || fulfill.isPending;
+  const closed = isClosedWhatsappRequestStatus(row.status);
+  const cancelled = row.status === "cancelled";
+  const busy = update.isPending || convert.isPending;
   const locked = Boolean(row.notificationState);
+  const notificationLabel =
+    row.notificationState === "sent"
+      ? "Notified"
+      : row.notificationState === "sending"
+        ? "Sending notification"
+        : "Check send history";
   return (
     <tr className="order-request-row" role="row">
       <td className="order-request-wide whitespace-nowrap" role="cell">
@@ -211,7 +221,7 @@ function RequestRow({
           className="input input-bordered input-sm w-full min-w-0 lg:w-36"
           aria-label={`Expected arrival for ${row.summary}`}
           value={row.expectedArrival ?? ""}
-          disabled={completed || locked || busy}
+          disabled={closed || locked || busy}
           onChange={(event) =>
             update.mutate({
               data: {
@@ -224,46 +234,67 @@ function RequestRow({
       </td>
       <td role="cell">
         <span className="order-request-label">Status</span>
-        {completed ? (
-          <span className="badge badge-success">Completed</span>
-        ) : locked ? (
+        {closed ? (
           <div>
-            <span className="badge badge-ghost">
-              {row.notificationState === "sent"
-                ? "Notified"
-                : "Check send history"}
+            <span
+              className={`badge ${cancelled ? "badge-ghost" : "badge-success"}`}
+            >
+              {cancelled ? "Canceled" : "Fulfilled"}
             </span>
+            {cancelled && (
+              <p className="mt-1 text-xs">{whatsappCancellationReason}</p>
+            )}
+          </div>
+        ) : (
+          <>
+            <select
+              className="select select-bordered select-sm max-w-full"
+              aria-label={`Status for ${row.summary}`}
+              value={locked ? "notification" : row.status}
+              disabled={busy || row.notificationState === "sending"}
+              onChange={(event) => {
+                const status = STATUSES.find(
+                  (value) => value === event.target.value,
+                );
+                if (!status) return;
+                if (
+                  isClosedWhatsappRequestStatus(status) &&
+                  !window.confirm(
+                    status === "cancelled"
+                      ? `Cancel this request and move it to Completed?\nReason: ${whatsappCancellationReason}`
+                      : "Mark this request fulfilled and move it to Completed?",
+                  )
+                )
+                  return;
+                update.mutate({ data: { requestId: row.id, status } });
+              }}
+            >
+              {locked && (
+                <option value="notification" disabled>
+                  {notificationLabel}
+                </option>
+              )}
+              {STATUSES.map((status) => (
+                <option
+                  value={status}
+                  key={status}
+                  disabled={locked && !isClosedWhatsappRequestStatus(status)}
+                >
+                  {LABELS[status]}
+                </option>
+              ))}
+            </select>
             {row.notifiedAt && (
               <p className="mt-1 text-xs">
                 {new Date(row.notifiedAt).toLocaleString()}
               </p>
             )}
-          </div>
-        ) : (
-          <select
-            className="select select-bordered select-sm max-w-full"
-            aria-label={`Status for ${row.summary}`}
-            value={row.status}
-            disabled={busy}
-            onChange={(event) => {
-              const status = STATUSES.find(
-                (value) => value === event.target.value,
-              );
-              if (status)
-                update.mutate({ data: { requestId: row.id, status } });
-            }}
-          >
-            {STATUSES.map((status) => (
-              <option value={status} key={status}>
-                {LABELS[status]}
-              </option>
-            ))}
-          </select>
+          </>
         )}
       </td>
       <td className="order-request-wide" role="cell">
         <div className="flex flex-wrap items-start gap-2 lg:flex-col">
-          {!completed && (
+          {!closed && (
             <button
               className="btn btn-primary btn-xs"
               disabled={
@@ -280,7 +311,7 @@ function RequestRow({
           )}
           {row.externalOrderId ? (
             <span className="badge badge-ghost badge-sm">Order created</span>
-          ) : !completed ? (
+          ) : !closed ? (
             <button
               className="btn btn-outline btn-xs"
               disabled={busy}
@@ -289,23 +320,6 @@ function RequestRow({
               Create draft order
             </button>
           ) : null}
-          {!completed && (
-            <button
-              className="btn btn-outline btn-xs"
-              disabled={busy || row.notificationState === "sending"}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    "Mark this request fulfilled and move it to Completed?",
-                  )
-                ) {
-                  fulfill.mutate();
-                }
-              }}
-            >
-              Mark fulfilled
-            </button>
-          )}
         </div>
       </td>
     </tr>
