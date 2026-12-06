@@ -56,24 +56,30 @@ export function OrderRequestsSection({
           </button>
         </div>
       </div>
-      <div className="overflow-x-auto">
-        <table className="table table-sm">
-          <thead>
+      <div className="lg:overflow-x-auto">
+        <table
+          className="table table-sm block lg:table"
+          role="table"
+          aria-label="Order requests"
+        >
+          <thead className="hidden lg:table-header-group">
             <tr>
               {[
+                "Requested",
                 "Product / request",
                 "Customer",
                 "WhatsApp",
-                "Requested",
                 "Expected arrival",
                 "Status",
                 "Actions",
               ].map((label) => (
-                <th key={label}>{label}</th>
+                <th scope="col" key={label}>
+                  {label}
+                </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block lg:table-row-group" role="rowgroup">
             {rows.map((row) => (
               <RequestRow
                 key={row.id}
@@ -130,15 +136,29 @@ function RequestRow({
   });
   const locked = Boolean(row.notificationState);
   return (
-    <tr>
-      <td className="min-w-56 max-w-80">
-        <p className="font-medium">{row.summary}</p>
+    <tr className="order-request-row" role="row">
+      <td className="order-request-wide whitespace-nowrap" role="cell">
+        <span className="lg:hidden">Requested </span>
+        <time dateTime={row.createdAt}>
+          {new Date(row.createdAt).toLocaleDateString(undefined, {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })}
+        </time>
+      </td>
+      <td className="order-request-wide lg:min-w-56 lg:max-w-80" role="cell">
+        <p className="break-words font-medium">{row.summary}</p>
         <span className="text-xs text-base-content/60">
           {formatMoney(row.amountCents, row.currency)}
         </span>
       </td>
-      <td>{row.customerName || row.customerPhone || "Customer not linked"}</td>
-      <td>
+      <td role="cell">
+        <span className="order-request-label">Customer</span>
+        {row.customerName || row.customerPhone || "Customer not linked"}
+      </td>
+      <td role="cell">
+        <span className="order-request-label">WhatsApp</span>
         {row.customerPhone ? (
           <a
             className="link link-primary whitespace-nowrap"
@@ -158,13 +178,11 @@ function RequestRow({
           </button>
         )}
       </td>
-      <td className="whitespace-nowrap">
-        {new Date(row.createdAt).toLocaleDateString()}
-      </td>
-      <td>
+      <td role="cell">
+        <span className="order-request-label">Expected arrival</span>
         <input
           type="date"
-          className="input input-bordered input-sm w-36"
+          className="input input-bordered input-sm w-full min-w-0 lg:w-36"
           aria-label={`Expected arrival for ${row.summary}`}
           value={row.expectedArrival ?? ""}
           disabled={locked || update.isPending}
@@ -178,7 +196,8 @@ function RequestRow({
           }
         />
       </td>
-      <td>
+      <td role="cell">
+        <span className="order-request-label">Status</span>
         {locked ? (
           <div>
             <span className="badge badge-ghost">
@@ -194,7 +213,7 @@ function RequestRow({
           </div>
         ) : (
           <select
-            className="select select-bordered select-sm"
+            className="select select-bordered select-sm max-w-full"
             aria-label={`Status for ${row.summary}`}
             value={row.status}
             disabled={update.isPending}
@@ -214,8 +233,8 @@ function RequestRow({
           </select>
         )}
       </td>
-      <td>
-        <div className="flex flex-col items-start gap-2">
+      <td className="order-request-wide" role="cell">
+        <div className="flex flex-wrap items-start gap-2 lg:flex-col">
           <button
             className="btn btn-primary btn-xs"
             disabled={

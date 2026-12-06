@@ -129,6 +129,7 @@ async function createOrder(
   summary: string,
   amountCents: number,
 ) {
+  const id = crypto.randomUUID();
   await runBatch((tx) => [
     // The guard update locks the same row as an operator mode change.
     tx
@@ -138,7 +139,7 @@ async function createOrder(
     tx.insert(whatsappOrderRequests).select(
       tx
         .select({
-          id: sql<string>`${crypto.randomUUID()}`.as("id"),
+          id: sql<string>`${id}`.as("id"),
           organizationId: sql<string>`${organizationId}`.as("organizationId"),
           conversationId: sql<string>`${conversationId}`.as("conversationId"),
           contactId: sql<null>`null`.as("contactId"),
@@ -157,6 +158,16 @@ async function createOrder(
         .where(eligible(organizationId, conversationId, revision, true)),
     ),
   ]);
+  const [inserted] = await db
+    .select({ id: whatsappOrderRequests.id })
+    .from(whatsappOrderRequests)
+    .where(
+      and(
+        eq(whatsappOrderRequests.id, id),
+        eq(whatsappOrderRequests.organizationId, organizationId),
+      ),
+    );
+  return inserted?.id;
 }
 
 export const WhatsappReplyControlRepository = {

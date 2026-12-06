@@ -125,3 +125,19 @@ Remove the runtime setting to stop scheduled passes. A prior image can be
 restored without a schema rollback. A catalogue pass archives parent and
 removed variation rows while preserving IDs. Use the pre-release database
 backup to recover catalogue and inventory data if an import needs reversal.
+
+## WhatsApp order request email
+
+Optional `WHATSAPP_ORDER_ALERT` is a single Coolify runtime JSON setting with
+`organizationId`, `recipient` and `project` (the workspace's project slug). Set
+the exact organization ID and project from the intended workspace and use its
+authorized staff mailbox as the recipient. The feature is off when this
+setting is absent. It uses the existing `RESEND_API_KEY`, `RESEND_FROM_EMAIL`
+and `BETTER_AUTH_URL` settings.
+
+Only new requests for the configured organization trigger the staff email.
+It contains a request reference and a link to the signed-in workspace, not
+customer details. It does not email customers, backfill requests, or send
+again when a request is converted to a CRM draft. A mail error is logged
+without cancelling the request; delivery is not automatically retried. Remove
+the setting to turn off the emails without a database rollback.

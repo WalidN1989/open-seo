@@ -22,7 +22,7 @@ export function WorkspaceShortcuts() {
   return (
     <nav
       aria-label="Workspace shortcuts"
-      className="fixed bottom-24 right-[22px] z-40 flex flex-col gap-3 print:hidden md:right-[30px]"
+      className="workspace-shortcuts fixed bottom-24 right-[22px] z-40 flex flex-col gap-3 print:hidden md:right-[30px]"
     >
       {permitted("whatsapp") ? (
         <Link

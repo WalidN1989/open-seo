@@ -286,3 +286,69 @@
     padding: 0 8px 16px;
   }
 }
+
+.wa-chat-controls {
+  display: contents;
+}
+.wa-chat-controls-toggle,
+.order-request-label {
+  display: none;
+}
+.wa-handoff {
+  flex: none;
+  max-height: 30%;
+  overflow: auto;
+}
+
+@media (max-width: 1023px) {
+  .order-request-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 14px;
+  }
+  .order-request-row > td {
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  .order-request-wide {
+    grid-column: 1 / -1;
+  }
+  .order-request-label {
+    display: block;
+    margin-bottom: 4px;
+    color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
+  }
+}
+@media (max-width: 700px) {
+  .wa-chat-header {
+    min-height: 0;
+    padding: 6px 8px;
+    flex: none;
+  }
+  .wa-chat-identity {
+    flex: 1 1 0;
+  }
+  .wa-chat-controls-toggle {
+    display: inline-flex;
+  }
+  .wa-chat-controls {
+    display: none;
+  }
+  .wa-chat-controls-open {
+    display: flex;
+    width: 100%;
+    max-height: 28dvh;
+    overflow-y: auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .wa-composer {
+    padding: 8px;
+  }
+  body:has(.wa-workspace) :is(.workspace-shortcuts, .voice-agent-launcher) {
+    display: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { emailWhatsappOrderRequest } from "./whatsappOrderEmail";
 import { WhatsappHandoffService } from "./WhatsappHandoffService";
 import { WhatsappHandoffOutboxRepository } from "../repositories/WhatsappHandoffOutboxRepository";
 /* oxlint-disable max-lines, max-depth, max-params */
@@ -857,6 +858,9 @@ async function createWhatsappOrder(
     order.id,
     { amountCents: order.amountCents },
   );
+  if (order.status === "requested") {
+    await emailWhatsappOrderRequest(organizationId, order.id);
+  }
   return order;
 }
 async function voiceWorkspace(organizationId: string, userId: string) {

@@ -22,7 +22,11 @@ const mocks = vi.hoisted(() => ({
   claim: vi.fn(),
   flag: vi.fn(),
   order: vi.fn(),
+  emailOrder: vi.fn(),
   lookupOrder: vi.fn(),
+}));
+vi.mock("./whatsappOrderEmail", () => ({
+  emailWhatsappOrderRequest: mocks.emailOrder,
 }));
 vi.mock("./WhatsappHandoffService", () => ({
   WhatsappHandoffService: { start: mocks.flag },
@@ -120,6 +124,7 @@ beforeEach(() => {
   mocks.instant.mockResolvedValue(null);
   mocks.defaults.mockReturnValue({ autopilot: true, replyDelaySeconds: 0 });
   mocks.key.mockResolvedValue("key");
+  mocks.order.mockResolvedValue(undefined);
   mocks.getConversationReplyState.mockResolvedValue({
     status: "open",
     replyMode: "auto",
@@ -321,6 +326,7 @@ describe("retail verification isolation", () => {
 
 describe("order requests require staff review", () => {
   it("uses configured call instructions when an order request needs staff", async () => {
+    mocks.order.mockResolvedValue("request-123");
     const handoffMessage = "Please call our store and ask for the manager.";
     mocks.defaults.mockReturnValue({
       autopilot: true,
@@ -353,6 +359,11 @@ describe("order requests require staff review", () => {
         acknowledgement: `Your order request still needs confirmation. ${handoffMessage}`,
       }),
     );
+    expect(mocks.emailOrder).toHaveBeenCalledExactlyOnceWith(
+      "organization",
+      "request-123",
+    );
+    expect(mocks.flag).toHaveBeenCalledBefore(mocks.emailOrder);
     expect(mocks.send).not.toHaveBeenCalled();
   });
 });

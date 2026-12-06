@@ -219,6 +219,7 @@ export function WhatsappWorkspace({
   const handoffs = usePendingHandoffs();
   const client = useQueryClient();
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [chatControlsFor, setChatControlsFor] = useState<string | null>(null);
   const [mobileConversationOpen, setMobileConversationOpen] = useState(
     Boolean(initialConversationId),
   );
@@ -1076,28 +1077,6 @@ export function WhatsappWorkspace({
                       >
                         <ArrowLeft className="size-4" />
                       </button>
-                      {selectedConversation ? (
-                        <select
-                          aria-label="Assign conversation"
-                          className="select select-bordered select-sm wa-assignment"
-                          value={selectedConversation.assignedMemberId ?? ""}
-                          disabled={updateConversation.isPending}
-                          onChange={(event) =>
-                            updateConversation.mutate({
-                              conversationId: selectedConversation.id,
-                              assignedMemberId:
-                                event.currentTarget.value || null,
-                            })
-                          }
-                        >
-                          <option value="">Unassigned</option>
-                          {data.members.map((member) => (
-                            <option key={member.id} value={member.id}>
-                              {member.name || member.email}
-                            </option>
-                          ))}
-                        </select>
-                      ) : null}
                       <div className="wa-chat-identity">
                         <p className="truncate font-semibold">
                           {[
@@ -1117,104 +1096,147 @@ export function WhatsappWorkspace({
                       </div>
                       {selectedConversation ? (
                         <>
-                          <label className="flex items-center gap-2 text-sm">
-                            Replies
-                            <select
-                              className="select select-sm select-bordered"
-                              aria-label="Automatic replies for this chat"
-                              value={selectedConversation.replyMode}
-                              disabled={updateConversation.isPending}
-                              onChange={(event) => {
-                                updateConversation.mutate({
-                                  conversationId: selectedConversation.id,
-                                  replyMode:
-                                    event.target.value === "auto"
-                                      ? "auto"
-                                      : "manual",
-                                });
-                              }}
-                              title="Manual stops all automatic replies. You can still send messages yourself."
-                            >
-                              <option value="auto">Auto</option>
-                              <option value="manual">
-                                Manual — auto replies off
-                              </option>
-                            </select>
-                          </label>
-                          <span
-                            className={`wa-status badge badge-sm ${
-                              selectedConversation.status === "pending"
-                                ? "badge-warning"
-                                : ""
-                            }`}
-                            title={
-                              selectedConversation.status === "pending"
-                                ? "The assistant has stepped back and is not replying. Hand it back to start it answering again."
-                                : undefined
+                          <button
+                            className="btn btn-ghost btn-sm wa-chat-controls-toggle"
+                            aria-expanded={
+                              chatControlsFor === selectedConversation.id
+                            }
+                            aria-controls="wa-chat-controls"
+                            onClick={() =>
+                              setChatControlsFor(
+                                chatControlsFor === selectedConversation.id
+                                  ? null
+                                  : selectedConversation.id,
+                              )
                             }
                           >
-                            {CONVERSATION_STATUS_LABEL[
-                              selectedConversation.status
-                            ] ?? selectedConversation.status}
-                          </span>
-                          {/*
+                            Chat options
+                          </button>
+                          <div
+                            id="wa-chat-controls"
+                            className={`wa-chat-controls ${chatControlsFor === selectedConversation.id ? "wa-chat-controls-open" : ""}`}
+                          >
+                            <select
+                              aria-label="Assign conversation"
+                              className="select select-bordered select-sm wa-assignment"
+                              value={
+                                selectedConversation.assignedMemberId ?? ""
+                              }
+                              disabled={updateConversation.isPending}
+                              onChange={(event) =>
+                                updateConversation.mutate({
+                                  conversationId: selectedConversation.id,
+                                  assignedMemberId:
+                                    event.currentTarget.value || null,
+                                })
+                              }
+                            >
+                              <option value="">Unassigned</option>
+                              {data.members.map((member) => (
+                                <option key={member.id} value={member.id}>
+                                  {member.name || member.email}
+                                </option>
+                              ))}
+                            </select>
+                            <label className="flex items-center gap-2 text-sm">
+                              Replies
+                              <select
+                                className="select select-sm select-bordered"
+                                aria-label="Automatic replies for this chat"
+                                value={selectedConversation.replyMode}
+                                disabled={updateConversation.isPending}
+                                onChange={(event) => {
+                                  updateConversation.mutate({
+                                    conversationId: selectedConversation.id,
+                                    replyMode:
+                                      event.target.value === "auto"
+                                        ? "auto"
+                                        : "manual",
+                                  });
+                                }}
+                                title="Manual stops all automatic replies. You can still send messages yourself."
+                              >
+                                <option value="auto">Auto</option>
+                                <option value="manual">
+                                  Manual — auto replies off
+                                </option>
+                              </select>
+                            </label>
+                            <span
+                              className={`wa-status badge badge-sm ${
+                                selectedConversation.status === "pending"
+                                  ? "badge-warning"
+                                  : ""
+                              }`}
+                              title={
+                                selectedConversation.status === "pending"
+                                  ? "The assistant has stepped back and is not replying. Hand it back to start it answering again."
+                                  : undefined
+                              }
+                            >
+                              {CONVERSATION_STATUS_LABEL[
+                                selectedConversation.status
+                              ] ?? selectedConversation.status}
+                            </span>
+                            {/*
                             A flagged chat is waiting for a person, and the
                             assistant stays silent until someone says
                             otherwise. Without this there was nothing in the
                             product that said otherwise, so a conversation
                             nobody picked up went quiet for good.
                           */}
-                          {selectedConversation.status === "pending" ? (
+                            {selectedConversation.status === "pending" ? (
+                              <button
+                                className="btn btn-primary btn-sm"
+                                disabled={updateConversation.isPending}
+                                onClick={() => {
+                                  updateConversation.mutate({
+                                    conversationId: selectedConversation.id,
+                                    status: "open",
+                                    replyMode: "auto",
+                                  });
+                                }}
+                              >
+                                <Bot className="size-4" />
+                                Hand back to assistant
+                              </button>
+                            ) : null}
                             <button
-                              className="btn btn-primary btn-sm"
+                              className="btn btn-outline btn-sm"
                               disabled={updateConversation.isPending}
                               onClick={() => {
                                 updateConversation.mutate({
                                   conversationId: selectedConversation.id,
-                                  status: "open",
-                                  replyMode: "auto",
+                                  status:
+                                    selectedConversation.status === "closed"
+                                      ? "open"
+                                      : "closed",
                                 });
                               }}
                             >
-                              <Bot className="size-4" />
-                              Hand back to assistant
+                              <CheckCircle2 className="size-4" />
+                              {selectedConversation.status === "closed"
+                                ? "Reopen"
+                                : "Resolve"}
                             </button>
-                          ) : null}
-                          <button
-                            className="btn btn-outline btn-sm"
-                            disabled={updateConversation.isPending}
-                            onClick={() => {
-                              updateConversation.mutate({
-                                conversationId: selectedConversation.id,
-                                status:
-                                  selectedConversation.status === "closed"
-                                    ? "open"
-                                    : "closed",
-                              });
-                            }}
-                          >
-                            <CheckCircle2 className="size-4" />
-                            {selectedConversation.status === "closed"
-                              ? "Reopen"
-                              : "Resolve"}
-                          </button>
-                          <span
-                            className="badge badge-ghost badge-sm font-mono text-[10px]"
-                            title="Time since last message"
-                          >
-                            {formatConversationAge(
-                              selectedConversation.lastMessageAt,
-                            )}
-                          </span>
-                          <button
-                            className="btn btn-outline btn-square btn-sm"
-                            aria-label="Contact details"
-                            aria-expanded={detailsOpen}
-                            aria-controls="wa-contact-details"
-                            onClick={() => setDetailsOpen(!detailsOpen)}
-                          >
-                            <UserRound className="size-4" />
-                          </button>
+                            <span
+                              className="badge badge-ghost badge-sm font-mono text-[10px]"
+                              title="Time since last message"
+                            >
+                              {formatConversationAge(
+                                selectedConversation.lastMessageAt,
+                              )}
+                            </span>
+                            <button
+                              className="btn btn-outline btn-square btn-sm"
+                              aria-label="Contact details"
+                              aria-expanded={detailsOpen}
+                              aria-controls="wa-contact-details"
+                              onClick={() => setDetailsOpen(!detailsOpen)}
+                            >
+                              <UserRound className="size-4" />
+                            </button>
+                          </div>
                         </>
                       ) : null}
                     </header>

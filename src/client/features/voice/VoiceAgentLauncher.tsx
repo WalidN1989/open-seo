@@ -738,7 +738,7 @@ export function VoiceAgentLauncher() {
         }
         aria-expanded={open}
         title="Voice Agent · Ctrl+Space or \u2318\u21e7Space"
-        className="group fixed right-4 bottom-5 z-50 grid size-14 place-items-center rounded-full opacity-65 transition hover:-translate-y-0.5 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:right-6 md:bottom-6"
+        className="voice-agent-launcher group fixed right-4 bottom-5 z-50 grid size-14 place-items-center rounded-full opacity-65 transition hover:-translate-y-0.5 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:right-6 md:bottom-6"
       >
         {/* While a conversation is live the orb keeps glowing, so it is plain
             the agent is still with you after the panel fades away. */}
