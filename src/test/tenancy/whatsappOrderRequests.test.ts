@@ -145,3 +145,41 @@ it("keeps an uncertain send locked across retries and retains Available status",
   });
   expect(await repo.claim(ORG_A, "no-contact-a")).toBeNull();
 });
+
+it("completes a request once while retaining the notice, blocks later edits and scopes the change to its workspace", async () => {
+  await fixture.db.insert(whatsappOrderRequests).values({
+    id: "fulfillment",
+    organizationId: ORG_A,
+    summary: "Filled offline",
+    status: "available",
+    expectedArrival: "2026-12-09",
+  });
+  expect(await repo.fulfill(ORG_B, "fulfillment")).toBeNull();
+  expect(await repo.claim(ORG_A, "fulfillment")).toBeTruthy();
+  expect(await repo.fulfill(ORG_A, "fulfillment")).toBeNull();
+  await fixture.db.insert(whatsappMessages).values({
+    id: "fulfillment-notice",
+    organizationId: ORG_A,
+    conversationId: "request-chat-a",
+    direction: "outbound",
+    messageType: "text",
+    body: "Availability notice",
+    status: "sent",
+  });
+  await repo.finish(ORG_A, "fulfillment", "fulfillment-notice");
+  const results = await Promise.all([
+    repo.fulfill(ORG_A, "fulfillment"),
+    repo.fulfill(ORG_A, "fulfillment"),
+  ]);
+  expect(results.filter(Boolean)).toHaveLength(1);
+  expect(await repo.get(ORG_A, "fulfillment")).toMatchObject({
+    status: "completed",
+    expectedArrival: "2026-12-09",
+    notificationState: "sent",
+    notificationMessageId: "fulfillment-notice",
+  });
+  expect(await repo.claim(ORG_A, "fulfillment")).toBeNull();
+  expect(
+    await repo.update(ORG_A, { requestId: "fulfillment", status: "available" }),
+  ).toBeNull();
+});
