@@ -23,7 +23,7 @@ export function SearchPerformanceFilters({
   const selectClass = "select select-bordered select-sm w-full";
   return (
     <section
-      className="rounded-xl border border-base-300 bg-base-100 p-4"
+      className="optic-report p-4"
       aria-label="Search performance filters"
     >
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

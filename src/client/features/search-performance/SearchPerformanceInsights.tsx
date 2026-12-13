@@ -48,10 +48,7 @@ export function SearchPerformanceChanges({
   });
   const changes = query.data?.connected ? query.data : null;
   return (
-    <section
-      className="rounded-xl border border-base-300 bg-base-100 p-4"
-      aria-label="Traffic changes"
-    >
+    <section className="optic-report p-4" aria-label="Traffic changes">
       <h2 className="font-semibold">What gained or lost clicks?</h2>
       <p className="mt-1 text-sm text-base-content/60">
         {dimension === "query" ? "Queries" : "Pages"} compared with the previous
