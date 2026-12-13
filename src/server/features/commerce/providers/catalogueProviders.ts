@@ -203,9 +203,13 @@ const shopifyProvider: CatalogueProvider = {
           category: product.product_type?.trim() || null,
           salePriceMinor: shopify.toMinorUnits(variant.price),
           productUrl: url,
-          stockTarget: shopify.tracksInventory(variant)
-            ? (variant.inventory_quantity ?? 0)
-            : null,
+          // An oversold variant has zero available units. A missing count
+          // is unknown and must not overwrite the last local balance.
+          stockTarget:
+            shopify.tracksInventory(variant) &&
+            variant.inventory_quantity != null
+              ? Math.max(0, variant.inventory_quantity)
+              : null,
         });
       }
     }
