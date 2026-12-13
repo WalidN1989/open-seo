@@ -11,23 +11,18 @@ function percent(value: number | null) {
 }
 export function PromptTracking({ projectId }: { projectId: string }) {
   const [days, setDays] = useState<7 | 28 | 90>(28);
-  const [open, setOpen] = useState(false);
+
   const query = useQuery({
     queryKey: ["aiTrend", projectId, days],
     queryFn: () => getAiTrend({ data: { projectId, days } }),
-    enabled: open,
+
     retry: false,
   });
   const trend = query.data;
   const points = trend ? trendPoints(trend) : [];
   return (
-    <details
-      className="o-area-ai-visibility rounded-xl border border-base-300 bg-base-100 p-4"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
-    >
-      <summary className="cursor-pointer font-semibold">
-        Prompt Tracking
-      </summary>
+    <section className="o-area-ai-visibility rounded-xl border border-base-300 bg-base-100 p-4">
+      <h1 className="text-2xl font-semibold">Prompt Tracking</h1>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm">Visibility over time</span>
         <div className="join">
@@ -92,7 +87,7 @@ export function PromptTracking({ projectId }: { projectId: string }) {
           </table>
         </div>
       )}
-      {open && <TrackingSettings key={projectId} projectId={projectId} />}
-    </details>
+      <TrackingSettings key={projectId} projectId={projectId} />
+    </section>
   );
 }

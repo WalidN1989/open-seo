@@ -1,4 +1,7 @@
 import {
+  MapPin,
+  ChartLine,
+  TextSearch,
   Bookmark,
   Bot,
   Gauge,
@@ -86,6 +89,18 @@ const projectNavItems = [
     label: "Prompt Explorer",
     icon: MessageSquare,
   },
+  { to: "/p/$projectId/local-seo" as const, label: "Local SEO", icon: MapPin },
+  {
+    to: "/p/$projectId/ai-visibility/research" as const,
+    label: "Prompt Research",
+    icon: TextSearch,
+  },
+  {
+    to: "/p/$projectId/ai-visibility" as const,
+    label: "Prompt Tracking",
+    icon: ChartLine,
+    activeOptions: { exact: true, includeSearch: false },
+  },
 ] as const;
 
 /** Business navigation always keeps the current workspace in the address. */
@@ -154,19 +169,25 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/backlinks"),
         byPath("/p/$projectId/competitors"),
         byPath("/p/$projectId/brand-lookup"),
-        byPath("/p/$projectId/prompt-explorer"),
+
         byPath("/p/$projectId/research-reports"),
       ],
     },
     {
-      label: "Content",
-      items: [byPath("/p/$projectId/optimizations")],
+      label: "AI Visibility",
+      items: [
+        byPath("/p/$projectId/ai-visibility/research"),
+        byPath("/p/$projectId/prompt-explorer"),
+        byPath("/p/$projectId/ai-visibility"),
+      ],
     },
+    { label: "Content", items: [byPath("/p/$projectId/optimizations")] },
     {
       label: "My Site",
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
+        byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
         byPath("/p/$projectId/audit"),
       ],

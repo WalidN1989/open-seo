@@ -74,6 +74,7 @@ import { Route as ProjectPProjectIdSamRouteImport } from './routes/_project/p/$p
 import { Route as ProjectPProjectIdRankTrackingRouteImport } from './routes/_project/p/$projectId/rank-tracking'
 import { Route as ProjectPProjectIdPromptExplorerRouteImport } from './routes/_project/p/$projectId/prompt-explorer'
 import { Route as ProjectPProjectIdPerformanceRouteImport } from './routes/_project/p/$projectId/performance'
+import { Route as ProjectPProjectIdLocalSeoRouteImport } from './routes/_project/p/$projectId/local-seo'
 import { Route as ProjectPProjectIdKeywordsRouteImport } from './routes/_project/p/$projectId/keywords'
 import { Route as ProjectPProjectIdDomainRouteImport } from './routes/_project/p/$projectId/domain'
 import { Route as ProjectPProjectIdBrandLookupRouteImport } from './routes/_project/p/$projectId/brand-lookup'
@@ -88,6 +89,7 @@ import { Route as ProjectPProjectIdOptimizationsIndexRouteImport } from './route
 import { Route as ProjectPProjectIdModulesIndexRouteImport } from './routes/_project/p/$projectId/modules/index'
 import { Route as ProjectPProjectIdCompetitorsIndexRouteImport } from './routes/_project/p/$projectId/competitors/index'
 import { Route as ProjectPProjectIdAuditIndexRouteImport } from './routes/_project/p/$projectId/audit/index'
+import { Route as ProjectPProjectIdAiVisibilityIndexRouteImport } from './routes/_project/p/$projectId/ai-visibility/index'
 import { Route as ApiVoiceCallsCallIdRecordingRouteImport } from './routes/api/voice/calls/$callId/recording'
 import { Route as ApiEmailAttachmentsMessageIdAttachmentIdRouteImport } from './routes/api/email/attachments/$messageId/$attachmentId'
 import { Route as ProjectPProjectIdSettingsIntegrationsRouteImport } from './routes/_project/p/$projectId/settings/integrations'
@@ -99,6 +101,7 @@ import { Route as ProjectPProjectIdModulesOverviewRouteImport } from './routes/_
 import { Route as ProjectPProjectIdModulesIntegrationsRouteImport } from './routes/_project/p/$projectId/modules/integrations'
 import { Route as ProjectPProjectIdModulesCrmRouteImport } from './routes/_project/p/$projectId/modules/crm'
 import { Route as ProjectPProjectIdModulesModuleKeyRouteImport } from './routes/_project/p/$projectId/modules/$moduleKey'
+import { Route as ProjectPProjectIdAiVisibilityResearchRouteImport } from './routes/_project/p/$projectId/ai-visibility/research'
 import { Route as ProjectPProjectIdModulesIntegrationsIndexRouteImport } from './routes/_project/p/$projectId/modules/integrations/index'
 import { Route as ProjectPProjectIdModulesCrmIndexRouteImport } from './routes/_project/p/$projectId/modules/crm/index'
 import { Route as ProjectPProjectIdModulesQuotesQuoteIdRouteImport } from './routes/_project/p/$projectId/modules/quotes.$quoteId'
@@ -462,6 +465,12 @@ const ProjectPProjectIdPerformanceRoute =
     path: '/performance',
     getParentRoute: () => ProjectPProjectIdRouteRoute,
   } as any)
+const ProjectPProjectIdLocalSeoRoute =
+  ProjectPProjectIdLocalSeoRouteImport.update({
+    id: '/local-seo',
+    path: '/local-seo',
+    getParentRoute: () => ProjectPProjectIdRouteRoute,
+  } as any)
 const ProjectPProjectIdKeywordsRoute =
   ProjectPProjectIdKeywordsRouteImport.update({
     id: '/keywords',
@@ -543,6 +552,12 @@ const ProjectPProjectIdAuditIndexRoute =
     path: '/',
     getParentRoute: () => ProjectPProjectIdAuditRoute,
   } as any)
+const ProjectPProjectIdAiVisibilityIndexRoute =
+  ProjectPProjectIdAiVisibilityIndexRouteImport.update({
+    id: '/ai-visibility/',
+    path: '/ai-visibility/',
+    getParentRoute: () => ProjectPProjectIdRouteRoute,
+  } as any)
 const ApiVoiceCallsCallIdRecordingRoute =
   ApiVoiceCallsCallIdRecordingRouteImport.update({
     id: '/api/voice/calls/$callId/recording',
@@ -608,6 +623,12 @@ const ProjectPProjectIdModulesModuleKeyRoute =
     id: '/$moduleKey',
     path: '/$moduleKey',
     getParentRoute: () => ProjectPProjectIdModulesRouteRoute,
+  } as any)
+const ProjectPProjectIdAiVisibilityResearchRoute =
+  ProjectPProjectIdAiVisibilityResearchRouteImport.update({
+    id: '/ai-visibility/research',
+    path: '/ai-visibility/research',
+    getParentRoute: () => ProjectPProjectIdRouteRoute,
   } as any)
 const ProjectPProjectIdModulesIntegrationsIndexRoute =
   ProjectPProjectIdModulesIntegrationsIndexRouteImport.update({
@@ -791,6 +812,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/brand-lookup': typeof ProjectPProjectIdBrandLookupRoute
   '/p/$projectId/domain': typeof ProjectPProjectIdDomainRoute
   '/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
+  '/p/$projectId/local-seo': typeof ProjectPProjectIdLocalSeoRoute
   '/p/$projectId/performance': typeof ProjectPProjectIdPerformanceRoute
   '/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
   '/p/$projectId/rank-tracking': typeof ProjectPProjectIdRankTrackingRouteWithChildren
@@ -811,6 +833,7 @@ export interface FileRoutesByFullPath {
   '/api/voice/elevenlabs-query/$connectionId': typeof ApiVoiceElevenlabsQueryConnectionIdRoute
   '/api/voice/elevenlabs/$connectionId': typeof ApiVoiceElevenlabsConnectionIdRoute
   '/p/$projectId/': typeof ProjectPProjectIdIndexRoute
+  '/p/$projectId/ai-visibility/research': typeof ProjectPProjectIdAiVisibilityResearchRoute
   '/p/$projectId/modules/$moduleKey': typeof ProjectPProjectIdModulesModuleKeyRoute
   '/p/$projectId/modules/crm': typeof ProjectPProjectIdModulesCrmRouteWithChildren
   '/p/$projectId/modules/integrations': typeof ProjectPProjectIdModulesIntegrationsRouteWithChildren
@@ -822,6 +845,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/settings/integrations': typeof ProjectPProjectIdSettingsIntegrationsRoute
   '/api/email/attachments/$messageId/$attachmentId': typeof ApiEmailAttachmentsMessageIdAttachmentIdRoute
   '/api/voice/calls/$callId/recording': typeof ApiVoiceCallsCallIdRecordingRoute
+  '/p/$projectId/ai-visibility/': typeof ProjectPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit/': typeof ProjectPProjectIdAuditIndexRoute
   '/p/$projectId/competitors/': typeof ProjectPProjectIdCompetitorsIndexRoute
   '/p/$projectId/modules/': typeof ProjectPProjectIdModulesIndexRoute
@@ -897,6 +921,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/brand-lookup': typeof ProjectPProjectIdBrandLookupRoute
   '/p/$projectId/domain': typeof ProjectPProjectIdDomainRoute
   '/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
+  '/p/$projectId/local-seo': typeof ProjectPProjectIdLocalSeoRoute
   '/p/$projectId/performance': typeof ProjectPProjectIdPerformanceRoute
   '/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
   '/p/$projectId/sam': typeof ProjectPProjectIdSamRoute
@@ -915,6 +940,7 @@ export interface FileRoutesByTo {
   '/api/voice/elevenlabs-query/$connectionId': typeof ApiVoiceElevenlabsQueryConnectionIdRoute
   '/api/voice/elevenlabs/$connectionId': typeof ApiVoiceElevenlabsConnectionIdRoute
   '/p/$projectId': typeof ProjectPProjectIdIndexRoute
+  '/p/$projectId/ai-visibility/research': typeof ProjectPProjectIdAiVisibilityResearchRoute
   '/p/$projectId/modules/$moduleKey': typeof ProjectPProjectIdModulesModuleKeyRoute
   '/p/$projectId/modules/overview': typeof ProjectPProjectIdModulesOverviewRoute
   '/p/$projectId/rank-tracking/$configId': typeof ProjectPProjectIdRankTrackingConfigIdRoute
@@ -924,6 +950,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/settings/integrations': typeof ProjectPProjectIdSettingsIntegrationsRoute
   '/api/email/attachments/$messageId/$attachmentId': typeof ApiEmailAttachmentsMessageIdAttachmentIdRoute
   '/api/voice/calls/$callId/recording': typeof ApiVoiceCallsCallIdRecordingRoute
+  '/p/$projectId/ai-visibility': typeof ProjectPProjectIdAiVisibilityIndexRoute
   '/p/$projectId/audit': typeof ProjectPProjectIdAuditIndexRoute
   '/p/$projectId/competitors': typeof ProjectPProjectIdCompetitorsIndexRoute
   '/p/$projectId/modules': typeof ProjectPProjectIdModulesIndexRoute
@@ -1007,6 +1034,7 @@ export interface FileRoutesById {
   '/_project/p/$projectId/brand-lookup': typeof ProjectPProjectIdBrandLookupRoute
   '/_project/p/$projectId/domain': typeof ProjectPProjectIdDomainRoute
   '/_project/p/$projectId/keywords': typeof ProjectPProjectIdKeywordsRoute
+  '/_project/p/$projectId/local-seo': typeof ProjectPProjectIdLocalSeoRoute
   '/_project/p/$projectId/performance': typeof ProjectPProjectIdPerformanceRoute
   '/_project/p/$projectId/prompt-explorer': typeof ProjectPProjectIdPromptExplorerRoute
   '/_project/p/$projectId/rank-tracking': typeof ProjectPProjectIdRankTrackingRouteWithChildren
@@ -1027,6 +1055,7 @@ export interface FileRoutesById {
   '/api/voice/elevenlabs-query/$connectionId': typeof ApiVoiceElevenlabsQueryConnectionIdRoute
   '/api/voice/elevenlabs/$connectionId': typeof ApiVoiceElevenlabsConnectionIdRoute
   '/_project/p/$projectId/': typeof ProjectPProjectIdIndexRoute
+  '/_project/p/$projectId/ai-visibility/research': typeof ProjectPProjectIdAiVisibilityResearchRoute
   '/_project/p/$projectId/modules/$moduleKey': typeof ProjectPProjectIdModulesModuleKeyRoute
   '/_project/p/$projectId/modules/crm': typeof ProjectPProjectIdModulesCrmRouteWithChildren
   '/_project/p/$projectId/modules/integrations': typeof ProjectPProjectIdModulesIntegrationsRouteWithChildren
@@ -1038,6 +1067,7 @@ export interface FileRoutesById {
   '/_project/p/$projectId/settings/integrations': typeof ProjectPProjectIdSettingsIntegrationsRoute
   '/api/email/attachments/$messageId/$attachmentId': typeof ApiEmailAttachmentsMessageIdAttachmentIdRoute
   '/api/voice/calls/$callId/recording': typeof ApiVoiceCallsCallIdRecordingRoute
+  '/_project/p/$projectId/ai-visibility/': typeof ProjectPProjectIdAiVisibilityIndexRoute
   '/_project/p/$projectId/audit/': typeof ProjectPProjectIdAuditIndexRoute
   '/_project/p/$projectId/competitors/': typeof ProjectPProjectIdCompetitorsIndexRoute
   '/_project/p/$projectId/modules/': typeof ProjectPProjectIdModulesIndexRoute
@@ -1119,6 +1149,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/domain'
     | '/p/$projectId/keywords'
+    | '/p/$projectId/local-seo'
     | '/p/$projectId/performance'
     | '/p/$projectId/prompt-explorer'
     | '/p/$projectId/rank-tracking'
@@ -1139,6 +1170,7 @@ export interface FileRouteTypes {
     | '/api/voice/elevenlabs-query/$connectionId'
     | '/api/voice/elevenlabs/$connectionId'
     | '/p/$projectId/'
+    | '/p/$projectId/ai-visibility/research'
     | '/p/$projectId/modules/$moduleKey'
     | '/p/$projectId/modules/crm'
     | '/p/$projectId/modules/integrations'
@@ -1150,6 +1182,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings/integrations'
     | '/api/email/attachments/$messageId/$attachmentId'
     | '/api/voice/calls/$callId/recording'
+    | '/p/$projectId/ai-visibility/'
     | '/p/$projectId/audit/'
     | '/p/$projectId/competitors/'
     | '/p/$projectId/modules/'
@@ -1225,6 +1258,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/brand-lookup'
     | '/p/$projectId/domain'
     | '/p/$projectId/keywords'
+    | '/p/$projectId/local-seo'
     | '/p/$projectId/performance'
     | '/p/$projectId/prompt-explorer'
     | '/p/$projectId/sam'
@@ -1243,6 +1277,7 @@ export interface FileRouteTypes {
     | '/api/voice/elevenlabs-query/$connectionId'
     | '/api/voice/elevenlabs/$connectionId'
     | '/p/$projectId'
+    | '/p/$projectId/ai-visibility/research'
     | '/p/$projectId/modules/$moduleKey'
     | '/p/$projectId/modules/overview'
     | '/p/$projectId/rank-tracking/$configId'
@@ -1252,6 +1287,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/settings/integrations'
     | '/api/email/attachments/$messageId/$attachmentId'
     | '/api/voice/calls/$callId/recording'
+    | '/p/$projectId/ai-visibility'
     | '/p/$projectId/audit'
     | '/p/$projectId/competitors'
     | '/p/$projectId/modules'
@@ -1334,6 +1370,7 @@ export interface FileRouteTypes {
     | '/_project/p/$projectId/brand-lookup'
     | '/_project/p/$projectId/domain'
     | '/_project/p/$projectId/keywords'
+    | '/_project/p/$projectId/local-seo'
     | '/_project/p/$projectId/performance'
     | '/_project/p/$projectId/prompt-explorer'
     | '/_project/p/$projectId/rank-tracking'
@@ -1354,6 +1391,7 @@ export interface FileRouteTypes {
     | '/api/voice/elevenlabs-query/$connectionId'
     | '/api/voice/elevenlabs/$connectionId'
     | '/_project/p/$projectId/'
+    | '/_project/p/$projectId/ai-visibility/research'
     | '/_project/p/$projectId/modules/$moduleKey'
     | '/_project/p/$projectId/modules/crm'
     | '/_project/p/$projectId/modules/integrations'
@@ -1365,6 +1403,7 @@ export interface FileRouteTypes {
     | '/_project/p/$projectId/settings/integrations'
     | '/api/email/attachments/$messageId/$attachmentId'
     | '/api/voice/calls/$callId/recording'
+    | '/_project/p/$projectId/ai-visibility/'
     | '/_project/p/$projectId/audit/'
     | '/_project/p/$projectId/competitors/'
     | '/_project/p/$projectId/modules/'
@@ -1895,6 +1934,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectPProjectIdPerformanceRouteImport
       parentRoute: typeof ProjectPProjectIdRouteRoute
     }
+    '/_project/p/$projectId/local-seo': {
+      id: '/_project/p/$projectId/local-seo'
+      path: '/local-seo'
+      fullPath: '/p/$projectId/local-seo'
+      preLoaderRoute: typeof ProjectPProjectIdLocalSeoRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
+    }
     '/_project/p/$projectId/keywords': {
       id: '/_project/p/$projectId/keywords'
       path: '/keywords'
@@ -1993,6 +2039,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectPProjectIdAuditIndexRouteImport
       parentRoute: typeof ProjectPProjectIdAuditRoute
     }
+    '/_project/p/$projectId/ai-visibility/': {
+      id: '/_project/p/$projectId/ai-visibility/'
+      path: '/ai-visibility'
+      fullPath: '/p/$projectId/ai-visibility/'
+      preLoaderRoute: typeof ProjectPProjectIdAiVisibilityIndexRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
+    }
     '/api/voice/calls/$callId/recording': {
       id: '/api/voice/calls/$callId/recording'
       path: '/api/voice/calls/$callId/recording'
@@ -2069,6 +2122,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/p/$projectId/modules/$moduleKey'
       preLoaderRoute: typeof ProjectPProjectIdModulesModuleKeyRouteImport
       parentRoute: typeof ProjectPProjectIdModulesRouteRoute
+    }
+    '/_project/p/$projectId/ai-visibility/research': {
+      id: '/_project/p/$projectId/ai-visibility/research'
+      path: '/ai-visibility/research'
+      fullPath: '/p/$projectId/ai-visibility/research'
+      preLoaderRoute: typeof ProjectPProjectIdAiVisibilityResearchRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
     }
     '/_project/p/$projectId/modules/integrations/': {
       id: '/_project/p/$projectId/modules/integrations/'
@@ -2458,6 +2518,7 @@ interface ProjectPProjectIdRouteRouteChildren {
   ProjectPProjectIdBrandLookupRoute: typeof ProjectPProjectIdBrandLookupRoute
   ProjectPProjectIdDomainRoute: typeof ProjectPProjectIdDomainRoute
   ProjectPProjectIdKeywordsRoute: typeof ProjectPProjectIdKeywordsRoute
+  ProjectPProjectIdLocalSeoRoute: typeof ProjectPProjectIdLocalSeoRoute
   ProjectPProjectIdPerformanceRoute: typeof ProjectPProjectIdPerformanceRoute
   ProjectPProjectIdPromptExplorerRoute: typeof ProjectPProjectIdPromptExplorerRoute
   ProjectPProjectIdRankTrackingRoute: typeof ProjectPProjectIdRankTrackingRouteWithChildren
@@ -2467,8 +2528,10 @@ interface ProjectPProjectIdRouteRouteChildren {
   ProjectPProjectIdSettingsRoute: typeof ProjectPProjectIdSettingsRouteWithChildren
   ProjectPProjectIdWorkspaceSettingsRoute: typeof ProjectPProjectIdWorkspaceSettingsRoute
   ProjectPProjectIdIndexRoute: typeof ProjectPProjectIdIndexRoute
+  ProjectPProjectIdAiVisibilityResearchRoute: typeof ProjectPProjectIdAiVisibilityResearchRoute
   ProjectPProjectIdResearchReportsReportIdRoute: typeof ProjectPProjectIdResearchReportsReportIdRoute
   ProjectPProjectIdResearchReportsTemplatesRoute: typeof ProjectPProjectIdResearchReportsTemplatesRoute
+  ProjectPProjectIdAiVisibilityIndexRoute: typeof ProjectPProjectIdAiVisibilityIndexRoute
   ProjectPProjectIdCompetitorsIndexRoute: typeof ProjectPProjectIdCompetitorsIndexRoute
   ProjectPProjectIdOptimizationsIndexRoute: typeof ProjectPProjectIdOptimizationsIndexRoute
   ProjectPProjectIdResearchReportsIndexRoute: typeof ProjectPProjectIdResearchReportsIndexRoute
@@ -2484,6 +2547,7 @@ const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
     ProjectPProjectIdBrandLookupRoute: ProjectPProjectIdBrandLookupRoute,
     ProjectPProjectIdDomainRoute: ProjectPProjectIdDomainRoute,
     ProjectPProjectIdKeywordsRoute: ProjectPProjectIdKeywordsRoute,
+    ProjectPProjectIdLocalSeoRoute: ProjectPProjectIdLocalSeoRoute,
     ProjectPProjectIdPerformanceRoute: ProjectPProjectIdPerformanceRoute,
     ProjectPProjectIdPromptExplorerRoute: ProjectPProjectIdPromptExplorerRoute,
     ProjectPProjectIdRankTrackingRoute:
@@ -2496,10 +2560,14 @@ const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
     ProjectPProjectIdWorkspaceSettingsRoute:
       ProjectPProjectIdWorkspaceSettingsRoute,
     ProjectPProjectIdIndexRoute: ProjectPProjectIdIndexRoute,
+    ProjectPProjectIdAiVisibilityResearchRoute:
+      ProjectPProjectIdAiVisibilityResearchRoute,
     ProjectPProjectIdResearchReportsReportIdRoute:
       ProjectPProjectIdResearchReportsReportIdRoute,
     ProjectPProjectIdResearchReportsTemplatesRoute:
       ProjectPProjectIdResearchReportsTemplatesRoute,
+    ProjectPProjectIdAiVisibilityIndexRoute:
+      ProjectPProjectIdAiVisibilityIndexRoute,
     ProjectPProjectIdCompetitorsIndexRoute:
       ProjectPProjectIdCompetitorsIndexRoute,
     ProjectPProjectIdOptimizationsIndexRoute:

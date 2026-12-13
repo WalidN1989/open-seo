@@ -1,0 +1,29 @@
+import { expect, it } from "vitest";
+import { getProjectNavGroups, getConnectNavGroup } from "./items";
+it("keeps AI Visibility and Local SEO in each project without replacing Connect", () => {
+  for (const projectId of ["period-lk", "digital-urgency-aus"]) {
+    const groups = getProjectNavGroups(projectId);
+    const labels = (label: string) =>
+      groups.find((g) => g.label === label)?.items.map((i) => i.label);
+    expect(labels("AI Visibility")).toEqual([
+      "Prompt Research",
+      "Prompt Explorer",
+      "Prompt Tracking",
+    ]);
+    expect(labels("My Site")).toEqual([
+      "GSC Insights",
+      "Rank Tracking",
+      "Local SEO",
+      "Saved Keywords",
+      "Site Audit",
+    ]);
+    expect(getConnectNavGroup(projectId).items.map((i) => i.label)).toEqual([
+      "Business",
+      "AI & MCP",
+      "Performance",
+    ]);
+    const items = groups.flatMap((g) => g.items);
+    expect(items.every((i) => i.params.projectId === projectId)).toBe(true);
+    expect(new Set(items.map((i) => i.to)).size).toBe(items.length);
+  }
+});

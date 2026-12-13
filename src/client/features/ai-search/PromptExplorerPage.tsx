@@ -1,4 +1,3 @@
-import { PromptTracking } from "../ai-visibility/PromptTracking";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -215,7 +214,6 @@ function PromptExplorerPageInner({
           />
         ) : (
           <>
-            <PromptTracking projectId={projectId} />
             <PromptExplorerForm
               form={form}
               onPromptChange={(value) => updateForm("prompt", value)}
