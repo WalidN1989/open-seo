@@ -67,13 +67,6 @@ export function formatDecimal(value: number | null | undefined) {
   return value.toFixed(value >= 100 ? 0 : 1);
 }
 
-export function formatTooltipValue(value: unknown) {
-  if (Array.isArray(value)) return value.join(", ");
-  if (typeof value === "number") return formatNumber(value);
-  if (typeof value === "string") return value;
-  return "-";
-}
-
 export function formatCompactDate(value: string | null | undefined) {
   if (!value) return "-";
   const parsed = new Date(value);
@@ -82,15 +75,6 @@ export function formatCompactDate(value: string | null | undefined) {
     month: "short",
     day: "numeric",
     year: "numeric",
-  });
-}
-
-export function formatMonthLabel(value: string) {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString(undefined, {
-    month: "short",
-    year: "2-digit",
   });
 }
 

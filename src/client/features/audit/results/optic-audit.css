@@ -1,0 +1,26 @@
+@import "../../../styles/optic-tokens.css";
+.o-area-audit {
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  border-color: var(--o-line-2);
+  border-radius: 14px;
+}
+.o-area-audit nav button {
+  min-height: var(--o-row);
+  align-items: center;
+  font-size: var(--o-t-sm);
+}
+.o-area-audit nav button:hover {
+  background: var(--o-hover);
+}
+.o-area-audit nav button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--o-accent) 9%, transparent);
+  border-left-color: var(--o-accent);
+}
+.o-area-audit nav button:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: -2px;
+}
+.o-area-audit section h3 {
+  letter-spacing: -0.015em;
+}

@@ -281,16 +281,6 @@ function StatsStrip({
       label: "Issues found",
       value: String(issues.length),
       valueClass: issues.length === 0 ? "text-success" : "",
-      sub: issues.length > 0 && (
-        <span className="flex items-center gap-2.5">
-          <SeverityCount count={severityCounts.critical} dotClass="bg-error" />
-          <SeverityCount count={severityCounts.warning} dotClass="bg-warning" />
-          <SeverityCount
-            count={severityCounts.info}
-            dotClass="bg-base-content/30"
-          />
-        </span>
-      ),
     },
     { label: "Avg response", value: `${averageResponseMs}ms` },
   ];
@@ -338,7 +328,7 @@ function StatsStrip({
 
   return (
     <div
-      className={`grid ${columnsClass} gap-px rounded-lg border border-base-300 bg-base-300/70 overflow-hidden`}
+      className={`o-area-audit grid ${columnsClass} gap-px rounded-lg border border-base-300 bg-base-300/70 overflow-hidden`}
     >
       {items.map((item) => (
         <div key={item.label} className="bg-base-100 px-4 py-3">
@@ -355,23 +345,54 @@ function StatsStrip({
           )}
         </div>
       ))}
+      {issues.length > 0 && (
+        <div className="col-span-full bg-base-100 px-4 py-3">
+          <div
+            aria-hidden="true"
+            className="flex h-1 gap-0.5 overflow-hidden rounded-full"
+          >
+            {severityCounts.critical > 0 && (
+              <span
+                className="bg-error"
+                style={{ flex: severityCounts.critical }}
+              />
+            )}
+            {severityCounts.warning > 0 && (
+              <span
+                className="bg-warning"
+                style={{ flex: severityCounts.warning }}
+              />
+            )}
+            {severityCounts.info > 0 && (
+              <span className="bg-info" style={{ flex: severityCounts.info }} />
+            )}
+          </div>
+          <div className="mt-2 flex flex-wrap gap-4 text-xs tabular-nums">
+            <span>
+              <i
+                aria-hidden="true"
+                className="inline-block size-1.5 rounded-full bg-error"
+              />{" "}
+              {severityCounts.critical} critical
+            </span>
+            <span>
+              <i
+                aria-hidden="true"
+                className="inline-block size-1.5 rounded-full bg-warning"
+              />{" "}
+              {severityCounts.warning} warnings
+            </span>
+            <span>
+              <i
+                aria-hidden="true"
+                className="inline-block size-1.5 rounded-full bg-info"
+              />{" "}
+              {severityCounts.info} notices
+            </span>
+          </div>
+        </div>
+      )}
     </div>
-  );
-}
-
-function SeverityCount({
-  count,
-  dotClass,
-}: {
-  count: number;
-  dotClass: string;
-}) {
-  if (count === 0) return null;
-  return (
-    <span className="flex items-center gap-1 tabular-nums">
-      <span className={`size-1.5 rounded-full ${dotClass}`} />
-      {count}
-    </span>
   );
 }
 

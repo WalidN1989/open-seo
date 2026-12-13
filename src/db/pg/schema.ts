@@ -15,3 +15,4 @@ export * from "./business.schema";
 export * from "./research-reports.schema";
 export * from "./report-templates.schema";
 export * from "./rank-check.schema";
+export * from "./ai-visibility.schema";

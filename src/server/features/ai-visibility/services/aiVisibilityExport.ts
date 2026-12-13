@@ -1,0 +1,88 @@
+import { env } from "cloudflare:workers";
+import { aiBrandLabel } from "@/shared/ai-visibility";
+import type { AiExportInput } from "@/types/schemas/ai-visibility";
+import { loadAiFullAnswers } from "./aiVisibilityResults";
+import { AiVisibilityError } from "./aiVisibilityErrors";
+
+function csvCell(value: string | number | boolean | null | undefined) {
+  let text = value == null ? "" : String(value);
+  if (/^[\s]*[=+@-]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+/** `baseUrl` is the app's public origin; the link must work outside the app. */
+export async function exportAiData(input: AiExportInput, baseUrl: string) {
+  if (input.includeHistory)
+    throw new AiVisibilityError(
+      "EXPORT_SCOPE",
+      "Choose one run to export. Prompt history can be inspected separately.",
+    );
+  const { result, answers } = await loadAiFullAnswers(input);
+  if (!result.runId)
+    throw new AiVisibilityError(
+      "NO_RESULTS",
+      "There is no baseline or scheduled run to export. Select a manual run explicitly if that is the evidence you want.",
+    );
+  const body =
+    input.format === "json"
+      ? JSON.stringify(
+          {
+            exportedAt: new Date().toISOString(),
+            projectId: input.projectId,
+            run: result.run,
+            coverage: result.coverage,
+            answers,
+          },
+          null,
+          2,
+        )
+      : [
+          [
+            "run_id",
+            "observation_id",
+            "prompt",
+            "engine",
+            "status",
+            "collected_at",
+            "brand_mentions",
+            "citation_urls",
+            "answer",
+          ]
+            .map(csvCell)
+            .join(","),
+          ...answers.map((a) =>
+            [
+              a.observation.runId,
+              a.observation.id,
+              a.observation.prompt,
+              a.observation.engine,
+              a.observation.status,
+              a.observation.collectedAt,
+              a.observation.brands
+                .filter((b) => b.mentioned)
+                .map((b) => aiBrandLabel(b))
+                .join("; "),
+              a.sources.map((s) => s.url).join("; "),
+              a.answerText,
+            ]
+              .map(csvCell)
+              .join(","),
+          ),
+        ].join("\r\n");
+  const id = crypto.randomUUID();
+  const expiresAt = new Date(Date.now() + 3600_000).toISOString();
+  await env.R2.put(`ai-visibility/${input.projectId}/exports/${id}`, body, {
+    httpMetadata: {
+      contentType: input.format === "json" ? "application/json" : "text/csv",
+    },
+    customMetadata: { expiresAt, format: input.format },
+  });
+  const url = new URL("/api/ai-visibility/download", baseUrl);
+  url.searchParams.set("projectId", input.projectId);
+  url.searchParams.set("exportId", id);
+  return {
+    url: url.toString(),
+    expiresAt,
+    format: input.format,
+  };
+}

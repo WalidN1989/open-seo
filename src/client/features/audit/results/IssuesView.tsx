@@ -1,3 +1,4 @@
+import "./optic-audit.css";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -14,13 +15,13 @@ const MAX_RENDERED_URLS = 100;
 const SEVERITY_DOT: Record<IssueSeverity, string> = {
   critical: "bg-error",
   warning: "bg-warning",
-  info: "bg-base-content/30",
+  info: "bg-info",
 };
 
 const SEVERITY_LABEL: Record<IssueSeverity, string> = {
   critical: "Critical",
   warning: "Warning",
-  info: "Info",
+  info: "Notices",
 };
 
 interface IssueGroup {
@@ -100,7 +101,7 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
   }
 
   return (
-    <div className="grid overflow-hidden rounded-xl border border-base-300 bg-base-100 md:grid-cols-[minmax(14rem,30%)_1fr]">
+    <div className="o-area-audit grid overflow-hidden rounded-xl border border-base-300 bg-base-100 md:grid-cols-[minmax(14rem,30%)_1fr]">
       <nav
         aria-label="Issue types"
         className="max-h-64 overflow-y-auto border-b border-base-300 md:max-h-[70vh] md:border-b-0 md:border-r"
