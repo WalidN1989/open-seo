@@ -19,11 +19,11 @@ import {
 } from "./RankTrackingTrendChart";
 
 const BUCKETS = [
-  { key: "top3", label: "Top 3", color: "#16a34a" },
-  { key: "top4to10", label: "4–10", color: "#2563eb" },
-  { key: "top11to20", label: "11–20", color: "#f59e0b" },
-  { key: "notRanking", label: "Not in top 20", color: "#6b7280" },
-  { key: "notChecked", label: "Not checked", color: "#cbd5e1" },
+  { key: "top3", label: "Top 3", color: "var(--rt-top3)" },
+  { key: "top4to10", label: "4–10", color: "var(--rt-top10)" },
+  { key: "top11to20", label: "11–20", color: "var(--rt-top20)" },
+  { key: "notRanking", label: "Not in top 20", color: "var(--rt-below20)" },
+  { key: "notChecked", label: "Not checked", color: "var(--rt-unchecked)" },
 ] as const;
 
 /** Narrowed recharts tooltip payload entry (typed `any` upstream). */

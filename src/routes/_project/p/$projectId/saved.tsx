@@ -241,13 +241,13 @@ function SavedKeywordsPage() {
 
   return (
     <div className="overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="mx-auto max-w-7xl space-y-4">
         {/*
           Two lists, and the shortlist is only ever the smaller one. Everything
           researched was already paid for and stored; it just had nowhere to be
           seen.
         */}
-        <div role="tablist" className="tabs tabs-bordered">
+        <div role="tablist" className="tabs tabs-border">
           <button
             role="tab"
             className={`tab ${view === "saved" ? "tab-active" : ""}`}

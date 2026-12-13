@@ -64,7 +64,7 @@ export function PromptExplorerForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="card border border-base-300 bg-base-100"
+      className="optic-search card border border-base-300 bg-base-100"
     >
       <div className="card-body gap-5">
         <div className="space-y-1.5">

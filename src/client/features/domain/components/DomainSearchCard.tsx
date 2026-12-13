@@ -29,10 +29,10 @@ export function DomainSearchCard({
   onLocationChange,
 }: Props) {
   return (
-    <div className="card bg-base-100 border border-base-300">
+    <div className="optic-search card bg-base-100 border border-base-300">
       <div className="card-body gap-4">
         <form
-          className="flex flex-col gap-3 lg:flex-row lg:items-center"
+          className="flex flex-col gap-3 xl:flex-row xl:items-center"
           onSubmit={onSubmit}
         >
           <controlsForm.Field name="domain">
@@ -41,7 +41,7 @@ export function DomainSearchCard({
 
               return (
                 <label
-                  className={`input input-bordered flex items-center gap-2 w-full lg:flex-1 lg:min-w-0 lg:max-w-md ${domainError ? "input-error" : ""}`}
+                  className={`input input-bordered flex items-center gap-2 w-full xl:flex-1 xl:min-w-0 ${domainError ? "input-error" : ""}`}
                 >
                   <Search className="size-4 text-base-content/60" />
                   <input
@@ -66,7 +66,7 @@ export function DomainSearchCard({
             {(field) => (
               <ResearchScopeSelect
                 value={field.state.value}
-                className="w-full lg:w-40"
+                className="w-full xl:w-40"
                 onChange={(scope) => {
                   field.handleChange(scope);
                   onScopeChange(scope);
@@ -80,7 +80,7 @@ export function DomainSearchCard({
               <LocationSelect
                 value={field.state.value}
                 options={LABS_LOCATION_OPTIONS}
-                className="w-full lg:w-44 lg:shrink-0"
+                className="w-full xl:w-44 lg:shrink-0"
                 onChange={(code) => {
                   field.handleChange(code);
                   onLocationChange(code);

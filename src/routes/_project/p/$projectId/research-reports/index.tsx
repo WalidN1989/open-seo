@@ -15,7 +15,7 @@ function ResearchReports() {
   });
   return (
     <div className="p-4 md:p-6">
-      <div className="mx-auto max-w-6xl space-y-4">
+      <div className="mx-auto max-w-7xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold">Research reports</h1>
@@ -42,7 +42,7 @@ function ResearchReports() {
           </div>
         ) : null}
         {query.data?.reports.length === 0 ? (
-          <div className="rounded-lg border border-base-300 p-8">
+          <div className="optic-report p-8">
             <h2 className="font-semibold">Save your next SEO report here</h2>
             <p className="mt-2">
               Ask SAM or your connected agent to research your site and save a
@@ -56,7 +56,7 @@ function ResearchReports() {
           </div>
         ) : null}
         {query.data?.reports.length ? (
-          <div className="overflow-x-auto rounded-lg border border-base-300">
+          <div className="optic-report overflow-x-auto">
             <table className="table">
               <thead>
                 <tr>

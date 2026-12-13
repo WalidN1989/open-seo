@@ -76,7 +76,7 @@ export function BacklinksSearchCard({
   }, [form, initialValues]);
 
   return (
-    <div className="card bg-base-100 border border-base-300">
+    <div className="optic-search card bg-base-100 border border-base-300">
       <div className="card-body gap-4">
         <form
           className="space-y-3"

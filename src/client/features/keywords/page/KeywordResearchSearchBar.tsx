@@ -26,7 +26,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
   const { controlsForm, handleSearchSubmit } = controller;
 
   return (
-    <div className="card border border-base-300 bg-base-100">
+    <div className="optic-search card border border-base-300 bg-base-100">
       <div className="card-body gap-2">
         <form
           className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:gap-2"
@@ -39,7 +39,7 @@ export function KeywordResearchSearchBar({ controller }: Props) {
 
               return (
                 <label
-                  className={`flex w-full lg:flex-1 lg:min-w-0 lg:max-w-md items-start gap-2 rounded-lg border bg-base-100 px-4 py-3 transition-colors focus-within:border-primary ${
+                  className={`flex w-full lg:flex-1 lg:min-w-0 items-start gap-2 rounded-lg border bg-base-100 px-4 py-3 transition-colors focus-within:border-primary ${
                     keywordError ? "border-error" : "border-base-300"
                   }`}
                 >

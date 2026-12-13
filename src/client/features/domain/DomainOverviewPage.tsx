@@ -629,7 +629,7 @@ export function DomainOverviewPage({
                 {RESEARCH_SCOPE_LABELS[state.overview.scope]}
               </span>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="optic-report optic-domain-metrics grid grid-cols-1 md:grid-cols-2">
               <StatCard
                 label="Estimated Organic Traffic"
                 value={formatMetric(

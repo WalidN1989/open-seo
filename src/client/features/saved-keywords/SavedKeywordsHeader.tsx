@@ -32,8 +32,8 @@ export function SavedKeywordsHeader({
       <div>
         <h1 className="text-2xl font-semibold">Saved Keywords</h1>
         <p className="text-sm text-base-content/70">
-          Save keyword ideas from research, organize them with tags, and revisit
-          when you&apos;re ready to act.
+          {totalCount.toLocaleString()}{" "}
+          {totalCount === 1 ? "keyword" : "keywords"} saved in this project
         </p>
       </div>
 
