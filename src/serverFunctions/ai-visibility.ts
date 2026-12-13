@@ -35,3 +35,19 @@ export const updateTrackingSettings = createServerFn({ method: "POST" })
       data,
     ),
   );
+
+import { aiResultsSchema } from "@/types/schemas/ai-visibility";
+import { loadAiResults } from "@/server/features/ai-visibility/services/aiVisibilityResults";
+import { AiVisibilityRepository } from "@/server/features/ai-visibility/repositories/AiVisibilityRepository";
+
+export const latestTrackingResults = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(aiProjectSchema)
+  .handler(async ({ context }) => {
+    const projectId = context.projectId;
+    const [latest] = await AiVisibilityRepository.listRuns(projectId, 1);
+    if (!latest) return null;
+    return loadAiResults(
+      aiResultsSchema.parse({ projectId, runId: latest.id, branded: "all" }),
+    );
+  });

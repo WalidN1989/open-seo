@@ -39,3 +39,25 @@ export const explorePrompt = createServerFn({ method: "POST" })
     await assertPaidPlan(context.organizationId);
     return runExplorePrompt({ ...data, projectId: context.projectId }, context);
   });
+
+import { z } from "zod";
+import { aiProjectSchema, aiEngineSchema } from "@/types/schemas/ai-visibility";
+import { runOnePrompt } from "@/server/features/ai-visibility/services/manualTracking";
+
+export const checkTrackedPrompt = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    aiProjectSchema.extend({
+      promptId: z.string().uuid(),
+      engines: z.array(aiEngineSchema).min(1).max(4),
+    }),
+  )
+  .handler(async ({ data, context }) => {
+    await assertPaidPlan(context.organizationId);
+    return runOnePrompt(
+      context.projectId,
+      data.promptId,
+      data.engines,
+      context,
+    );
+  });

@@ -46,6 +46,7 @@ type DataforseoClient = ReturnType<typeof createDataforseoClient>;
 export async function explorePrompt(
   input: PromptExplorerInput,
   billingCustomer: BillingCustomerContext,
+  options?: { fresh: boolean },
 ): Promise<PromptExplorerResult> {
   const dataforseo = createDataforseoClient(billingCustomer);
   const highlightBrand = input.highlightBrand?.trim() || null;
@@ -57,6 +58,7 @@ export async function explorePrompt(
   const settled = await Promise.allSettled(
     uniqueModels.map((model) =>
       runModel({
+        fresh: options?.fresh,
         model,
         input,
         highlightBrand,
@@ -83,6 +85,7 @@ export async function explorePrompt(
 }
 
 type RunModelArgs = {
+  fresh?: boolean;
   model: PromptExplorerModel;
   input: PromptExplorerInput;
   highlightBrand: string | null;
@@ -108,7 +111,7 @@ async function runModel(
   });
 
   const cached = promptExplorerModelResultSchema.safeParse(
-    await getCached(cacheKey),
+    args.fresh ? undefined : await getCached(cacheKey),
   );
   if (cached.success && cached.data.status === "success") {
     // highlightBrand is not part of the cache key — re-apply it so the same
