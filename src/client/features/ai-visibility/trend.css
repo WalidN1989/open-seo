@@ -1,0 +1,143 @@
+.o-area-ai-visibility,
+.o-tip.av-tip {
+  --av-mention: #3478ee;
+  --av-citation: #eda51f;
+  --o-accent-line: var(--av-mention);
+  --o-intent-commercial: var(--av-citation);
+  --o-ink: var(--color-base-content);
+  --o-ink-2: var(--o-ink);
+  --o-ink-3: color-mix(in srgb, var(--o-ink) 65%, transparent);
+  --o-line: var(--color-base-300);
+  --o-line-2: var(--o-line);
+  --o-slab-solid: var(--color-base-100);
+  --o-t-xs: 12px;
+  --o-t-sm: 14px;
+  --o-focus: var(--av-mention);
+  --o-r-xs: 4px;
+  --o-r-ctl: 8px;
+  --o-font: inherit;
+}
+.o-tip.av-tip {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 60;
+  pointer-events: none;
+  background: var(--o-slab-solid);
+  border: 1px solid var(--o-line);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12px;
+  box-shadow: 0 6px 20px #0002;
+}
+.o-tip.av-tip:not([data-on]) {
+  display: none;
+}
+.o-area-ai-visibility .av-chart {
+  position: relative;
+  height: 196px;
+  margin-top: 12px;
+  outline: none;
+  border-radius: var(--o-r-xs);
+  font-family: var(--o-font);
+}
+.o-area-ai-visibility .av-chart:focus-visible {
+  outline: 2px solid var(--o-focus);
+  outline-offset: 4px;
+}
+.o-area-ai-visibility .av-chart svg {
+  display: block;
+  overflow: visible;
+}
+.o-area-ai-visibility .av-chart-wait .o-ghost {
+  height: 100%;
+  border-radius: var(--o-r-ctl);
+  opacity: 0.5;
+}
+.o-area-ai-visibility .av-chart-empty {
+  height: 196px;
+}
+/* Below the plot when a period has a single run, so it never collides with
+   the plotted dots at any score or viewport width. */
+.o-area-ai-visibility .av-chart-one {
+  margin: 8px 0 0;
+  color: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+}
+.o-area-ai-visibility .av-grid {
+  stroke: var(--o-line);
+}
+.o-area-ai-visibility .av-axis {
+  stroke: var(--o-line-2);
+}
+.o-area-ai-visibility .av-tick {
+  fill: var(--o-ink-3);
+  font-size: var(--o-t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.o-area-ai-visibility .av-tick.av-on {
+  fill: var(--o-ink);
+}
+.o-area-ai-visibility .av-guide {
+  stroke: var(--o-line-2);
+  stroke-dasharray: 3 3;
+}
+.o-area-ai-visibility .av-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.o-area-ai-visibility .av-s-mention {
+  stroke: var(--av-mention);
+}
+.o-area-ai-visibility .av-s-citation {
+  stroke: var(--av-citation);
+}
+.o-area-ai-visibility .av-dot {
+  fill: var(--o-slab-solid);
+  stroke-width: 2;
+  transition: r 120ms;
+}
+.o-area-ai-visibility .av-area {
+  fill: url(#av-mention-fill);
+}
+.o-area-ai-visibility .av-fill-top {
+  stop-color: var(--av-mention);
+  stop-opacity: 0.2;
+}
+.o-area-ai-visibility .av-fill-bottom {
+  stop-color: var(--av-mention);
+  stop-opacity: 0;
+}
+.o-tip.av-tip {
+  width: 188px;
+}
+.av-tip .av-t-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: var(--o-t-xs);
+  line-height: 16px;
+  color: var(--o-ink-2);
+}
+.av-tip .av-t-row i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--o-accent-line);
+}
+.av-tip .av-t-row.av-s-citation i {
+  background: var(--o-intent-commercial);
+}
+.av-tip .av-t-row b {
+  margin-left: auto;
+  color: var(--o-ink);
+  font-size: var(--o-t-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.av-tip .o-t-d {
+  margin-top: 6px;
+}

@@ -708,6 +708,13 @@
       "when": 1795934986558,
       "tag": "0100_whatsapp_human_unread",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797141374415,
+      "tag": "0101_ai_visibility",
+      "breakpoints": true
     }
   ]
 }

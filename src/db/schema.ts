@@ -1,3 +1,5 @@
+import * as pgAiVisibility from "./pg/ai-visibility.schema";
+import * as sqliteAiVisibility from "./ai-visibility.schema";
 import { getDatabaseProvider } from "./provider";
 import * as sqliteApp from "./app.schema";
 import * as sqliteRankCheck from "./rank-check.schema";
@@ -60,7 +62,8 @@ type AppSchema = typeof sqliteApp &
   typeof sqliteTelemetry &
   typeof sqliteBusiness &
   typeof sqliteResearchReports &
-  typeof sqliteReportTemplates;
+  typeof sqliteReportTemplates &
+  typeof sqliteAiVisibility;
 
 const runtimeSchema =
   getDatabaseProvider() === "postgres"
@@ -82,6 +85,7 @@ const runtimeSchema =
         ...pgBusiness,
         ...pgResearchReports,
         ...pgReportTemplates,
+        ...pgAiVisibility,
       }
     : {
         ...sqliteApp,
@@ -101,6 +105,7 @@ const runtimeSchema =
         ...sqliteBusiness,
         ...sqliteResearchReports,
         ...sqliteReportTemplates,
+        ...sqliteAiVisibility,
       };
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- guarded by schema-parity.test.ts
@@ -109,6 +114,12 @@ const schema = runtimeSchema as unknown as AppSchema;
 export const {
   researchReports,
   reportTemplates,
+  aiTrackers,
+  aiPrompts,
+  aiRuns,
+  aiObservations,
+  aiSources,
+  aiMatches,
   userOnboardingAnswers,
   projects,
   savedKeywords,
