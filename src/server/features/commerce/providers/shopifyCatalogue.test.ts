@@ -163,6 +163,33 @@ describe("a Shopify product becomes one row per variant", () => {
     expect(page.drafts.map((d) => d.externalId)).toEqual(["11", "22"]);
   });
 
+  it("keeps negative availability out of the stock ledger and preserves unknown counts", async () => {
+    const variants = [-2, 0, null, undefined, 7].map(
+      (inventory_quantity, index) => ({
+        id: 100 + index,
+        title: "Variant " + index,
+        sku: "BX-" + index,
+        price: "10.00",
+        inventory_management: "shopify",
+        inventory_quantity,
+      }),
+    );
+    const page = await shopify.fetchPage(
+      connection,
+      0,
+      50,
+      null,
+      respond([product({ variants })]),
+    );
+    expect(page.drafts.map((d) => d.stockTarget)).toEqual([
+      0,
+      0,
+      null,
+      null,
+      7,
+    ]);
+  });
+
   it("leaves stock null when the store does not track it", async () => {
     // Null and zero are different answers: zero is sold out, null is nobody
     // is counting. Reconciling null to zero would empty the shelf.
