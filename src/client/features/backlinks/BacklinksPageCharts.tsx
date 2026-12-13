@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   CartesianGrid,
   Legend,
-  Line,
-  LineChart,
+  Bar,
+  BarChart,
   Tooltip,
   XAxis,
   YAxis,
@@ -20,68 +20,38 @@ export function BacklinksTrendChart({
 }: {
   data: BacklinksOverviewData["trends"];
 }) {
-  const { containerRef, chartWidth } = useChartWidth();
-
-  if (data.length === 0) {
-    return <EmptyChartState />;
-  }
-
+  const [metric, setMetric] = useState<
+    "referringDomains" | "backlinks" | "rank"
+  >("referringDomains");
+  const labels = {
+    referringDomains: "Referring domains",
+    backlinks: "Backlinks",
+    rank: "Authority",
+  };
   return (
-    <div
-      ref={containerRef}
-      className="h-56 min-w-0"
-      aria-label="Backlink trend chart"
-    >
-      {chartWidth > 0 ? (
-        <LineChart
-          width={chartWidth}
-          height={224}
-          data={data}
-          margin={{ left: 8, right: 8, top: 8, bottom: 0 }}
-        >
-          <CartesianGrid
-            strokeDasharray="3 3"
-            stroke="currentColor"
-            opacity={0.12}
-          />
-          <XAxis
-            dataKey="date"
-            tickFormatter={formatChartTick}
-            minTickGap={24}
-          />
-          <YAxis yAxisId="left" tickFormatter={formatAxisValue} width={60} />
-          <YAxis
-            yAxisId="right"
-            orientation="right"
-            tickFormatter={formatAxisValue}
-            width={60}
-          />
-          <Tooltip
-            formatter={formatTooltipValue}
-            labelFormatter={formatChartLabel}
-          />
-          <Legend />
-          <Line
-            yAxisId="left"
-            type="monotone"
-            dataKey="backlinks"
-            stroke="#2563eb"
-            strokeWidth={2}
-            dot={false}
-            name="Backlinks"
-          />
-          <Line
-            yAxisId="right"
-            type="monotone"
-            dataKey="referringDomains"
-            stroke="#14b8a6"
-            strokeWidth={2}
-            dot={false}
-            name="Referring domains"
-          />
-        </LineChart>
-      ) : null}
-    </div>
+    <>
+      <div
+        className="join flex flex-wrap"
+        role="group"
+        aria-label="Growth metric"
+      >
+        {(["referringDomains", "backlinks", "rank"] as const).map((key) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={metric === key}
+            className={`btn btn-xs join-item ${metric === key ? "btn-active" : ""}`}
+            onClick={() => setMetric(key)}
+          >
+            {labels[key]}
+          </button>
+        ))}
+      </div>
+      <HistoryChart
+        label={labels[metric]}
+        points={data.map((row) => ({ date: row.date, value: row[metric] }))}
+      />
+    </>
   );
 }
 
@@ -90,58 +60,109 @@ export function BacklinksNewLostChart({
 }: {
   data: BacklinksOverviewData["newLostTrends"];
 }) {
+  const [domains, setDomains] = useState(false);
+  return (
+    <>
+      <div className="join" role="group" aria-label="Won and lost metric">
+        {[false, true].map((d) => (
+          <button
+            type="button"
+            key={String(d)}
+            aria-pressed={domains === d}
+            className={`btn btn-xs join-item ${domains === d ? "btn-active" : ""}`}
+            onClick={() => setDomains(d)}
+          >
+            {d ? "Domains" : "Links"}
+          </button>
+        ))}
+      </div>
+      <HistoryChart
+        changes
+        label={domains ? "Domains" : "Links"}
+        points={data.map((row) => {
+          const lost = domains ? row.lostReferringDomains : row.lostBacklinks;
+          return {
+            date: row.date,
+            value: domains ? row.newReferringDomains : row.newBacklinks,
+            lost: lost == null ? null : -Math.abs(lost),
+          };
+        })}
+      />
+    </>
+  );
+}
+
+function HistoryChart({
+  label,
+  points,
+  changes = false,
+}: {
+  label: string;
+  changes?: boolean;
+  points: { date: string; value: number | null; lost?: number | null }[];
+}) {
   const { containerRef, chartWidth } = useChartWidth();
-
-  if (data.length === 0) {
-    return <EmptyChartState />;
-  }
-
   return (
     <div
       ref={containerRef}
       className="h-56 min-w-0"
-      aria-label="New and lost backlinks chart"
+      role="group"
+      aria-label={changes ? label + " won and lost" : label + " growth"}
     >
-      {chartWidth > 0 ? (
-        <LineChart
+      {!points.some((p) => p.value != null || p.lost != null) ? (
+        <EmptyChartState />
+      ) : chartWidth > 0 ? (
+        <BarChart
           width={chartWidth}
           height={224}
-          data={data}
-          margin={{ left: 8, right: 8, top: 8, bottom: 0 }}
+          data={points}
+          stackOffset="sign"
+          margin={{ left: 0, right: 8, top: 12, bottom: 0 }}
         >
           <CartesianGrid
-            strokeDasharray="3 3"
+            vertical={false}
             stroke="currentColor"
-            opacity={0.12}
+            opacity={0.09}
           />
           <XAxis
             dataKey="date"
             tickFormatter={formatChartTick}
-            minTickGap={24}
+            minTickGap={12}
+            tickLine={false}
+            axisLine={false}
+            fontSize={11}
           />
-          <YAxis tickFormatter={formatAxisValue} width={60} />
+          <YAxis
+            width={54}
+            tickFormatter={formatAxisValue}
+            fontSize={11}
+            tickLine={false}
+            axisLine={false}
+          />
           <Tooltip
             formatter={formatTooltipValue}
             labelFormatter={formatChartLabel}
           />
-          <Legend />
-          <Line
-            type="monotone"
-            dataKey="lostBacklinks"
-            stroke="#ef4444"
-            strokeWidth={2}
-            dot={false}
-            name="Lost backlinks"
+          {changes && <Legend />}
+          <Bar
+            stackId="history"
+            dataKey="value"
+            name={changes ? "Won" : label}
+            fill={changes ? "#4787ed" : "#efb329"}
+            radius={[4, 4, 0, 0]}
+            maxBarSize={42}
           />
-          <Line
-            type="monotone"
-            dataKey="newBacklinks"
-            stroke="#16a34a"
-            strokeWidth={2}
-            dot={false}
-            name="New backlinks"
-          />
-        </LineChart>
+          {changes && (
+            <Bar
+              stackId="history"
+              dataKey="lost"
+              name="Lost"
+              fill="#e98222"
+              radius={[4, 4, 0, 0]}
+              maxBarSize={42}
+            />
+          )}
+        </BarChart>
       ) : null}
     </div>
   );
@@ -182,8 +203,9 @@ function EmptyChartState() {
   );
 }
 
-function formatAxisValue(value: unknown) {
+function formatAxisValue(value: unknown): string {
   if (typeof value !== "number") return "";
+  if (value < 0) return "−" + formatAxisValue(-value);
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
   if (value >= 1_000) return `${(value / 1_000).toFixed(0)}K`;
   return String(value);

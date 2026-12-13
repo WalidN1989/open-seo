@@ -138,8 +138,8 @@ function TrendPanels({ data }: { data: BacklinksOverviewData }) {
         <BacklinksTrendChart data={data.trends} />
       </TrendCard>
       <TrendCard
-        title="New vs lost"
-        description="Backlink acquisition and attrition"
+        title="Won and lost"
+        description="Monthly changes in links or referring domains"
       >
         <BacklinksNewLostChart data={data.newLostTrends} />
       </TrendCard>
