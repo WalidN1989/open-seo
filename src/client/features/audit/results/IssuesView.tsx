@@ -105,7 +105,7 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
         aria-label="Issue types"
         className="max-h-64 overflow-y-auto border-b border-base-300 md:max-h-[70vh] md:border-b-0 md:border-r"
       >
-        {sections.map(({ severity, groups }) => (
+        {sections.map(({ severity, groups: sectionGroups }) => (
           <section key={severity}>
             <h3 className="flex items-center gap-2 px-4 pt-4 pb-2 text-xs font-semibold">
               <span
@@ -113,7 +113,7 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
               />
               {SEVERITY_LABEL[severity]}
             </h3>
-            {groups.map((group) => (
+            {sectionGroups.map((group) => (
               <button
                 type="button"
                 key={group.issueType}
