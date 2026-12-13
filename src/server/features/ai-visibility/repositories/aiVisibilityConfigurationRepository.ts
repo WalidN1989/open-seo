@@ -45,7 +45,7 @@ export async function saveConfiguration(rows: ConfigurationRows) {
 }
 
 /** Upserts the tracker's collection settings and every prompt. */
-export function writeConfiguration(tx: Tx, rows: ConfigurationRows) {
+function writeConfiguration(tx: Tx, rows: ConfigurationRows) {
   const { tracker } = rows;
   return [
     tx

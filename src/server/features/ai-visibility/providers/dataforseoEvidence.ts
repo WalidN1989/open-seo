@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { AiEngine } from "@/shared/ai-visibility";
-import type { LlmResponseResult } from "@/server/lib/dataforseoLlmSchemas";
 
 const optionalMarkdown = z.string().max(1_000_000).nullish();
 const sourceList = z.array(z.unknown()).max(2_000).nullish();
@@ -144,33 +143,6 @@ function withProductCards(
     });
   }
   return markdown;
-}
-
-/**
- * Normalize one live LLM Responses answer. The message sections hold the
- * answer, and their annotations hold the cited pages.
- */
-export function parseLlmResponseAnswer(
-  result: LlmResponseResult,
-): ParsedAiAnswer {
-  const sections = (result.items ?? [])
-    .filter((item) => item.type === "message")
-    .flatMap((item) => item.sections ?? []);
-  const markdown = withoutNul(
-    sections
-      .map((section) => section.text ?? "")
-      .filter(Boolean)
-      .join("\n\n"),
-  );
-  const answerText = markdownToText(markdown);
-  return {
-    answerMarkdown: answerText.trim() ? markdown : null,
-    answerText: answerText.trim() ? answerText : "",
-    citations: citationsFrom(
-      sections.flatMap((section) => section.annotations ?? []),
-    ),
-    collectedAt: null,
-  };
 }
 
 /** Postgres text columns reject NUL, which scraped answers and titles can carry. */

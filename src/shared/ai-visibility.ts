@@ -1,7 +1,6 @@
 import {
   getIsoCountryCode,
   LOCATION_OPTIONS,
-  SERP_LANGUAGE_OPTIONS,
 } from "@/shared/keyword-locations";
 import { supportsWebSearchCountry } from "@/shared/prompt-search-countries";
 
@@ -24,56 +23,12 @@ export const AI_ENGINE_LABELS: Record<AiEngine, string> = {
  * Engines DataForSEO has no LLM Scraper for. Their answers come from the live
  * LLM Responses API, at live API pricing. Each name is also its API model slug.
  */
-export type AiModelApiEngine = Extract<AiEngine, "claude" | "perplexity">;
-export function aiEngineUsesModelApi(
-  engine: AiEngine,
-): engine is AiModelApiEngine {
-  return engine === "claude" || engine === "perplexity";
-}
-/**
- * Raw DataForSEO USD for one answer, standard queue. AI Overviews is one
- * organic SERP page ($0.0006) plus the async overview load ($0.0006). AI Mode
- * is one AI Mode SERP task.
- */
-export const AI_RECORD_COST_USD = 0.0012;
-/**
- * Raw DataForSEO USD for one live answer, used by manual runs. AI Overviews is
- * one live organic SERP page ($0.002) plus the async overview load ($0.002).
- * AI Mode is one live AI Mode SERP task.
- */
-export const AI_LIVE_RECORD_COST_USD = 0.004;
-export type AiScheduleInterval = "daily" | "weekly" | "monthly";
+type AiModelApiEngine = Extract<AiEngine, "claude" | "perplexity">;
 export type AiObservationStatus = "pending" | "completed" | "failed";
 /** Prompts without a chosen topic are grouped here. */
 export const AI_DEFAULT_TOPIC = "General";
 /** Unarchived prompts one project can track. */
 export const AI_PROMPT_LIMIT = 300;
-/**
- * Live answers per workflow step. A Worker holds 6 connections open at once,
- * so a larger step only queues calls behind the first 6.
- */
-export const AI_LIVE_ANSWERS_PER_STEP = 6;
-/** A hosted live step usually takes 20-30 seconds (Nov 2026). */
-const AI_LIVE_STEP_SECONDS = 25;
-
-/** How long a Run now check takes, in words. Its steps run one at a time. */
-export function aiLiveRunDuration(answers: number) {
-  const minutes =
-    (Math.ceil(answers / AI_LIVE_ANSWERS_PER_STEP) * AI_LIVE_STEP_SECONDS) / 60;
-  if (minutes <= 5) return "a few minutes";
-  if (minutes < 90) return `about ${Math.ceil(minutes / 10) * 10} minutes`;
-  return `about ${Math.round(minutes / 60)} hours`;
-}
-export interface AiPrompt {
-  id: string;
-  text: string;
-  topic: string;
-  paused: boolean;
-  archived: boolean;
-  branded: boolean;
-  /** Whether any run has collected answer text for this prompt. */
-  hasResults: boolean;
-}
 export interface AiBrand {
   name: string;
   domain: string;
@@ -100,27 +55,6 @@ export function aiBrandLabel(brand: Pick<AiBrand, "name" | "domain" | "own">) {
     ? brand.domain
     : brand.name;
 }
-export interface AiTracker {
-  id: string;
-  projectId: string;
-  enabled: boolean;
-  locationCode: number;
-  languageCode: string;
-  scheduleInterval: AiScheduleInterval;
-  nextCheckAt: string | null;
-  lastSkipReason: string | null;
-  createdAt: string;
-}
-export interface AiCapability {
-  engine: AiEngine;
-  label: string;
-  /** Countries from the shared market list this engine cannot collect in. */
-  unsupportedLocationCodes: number[];
-  maxPromptLength: number;
-  note: string;
-  /** Every run asks the model's API, at live API pricing. */
-  modelApi: boolean;
-}
 export interface AiRun {
   id: string;
   status: "queued" | "running" | "completed" | "partial" | "failed";
@@ -132,53 +66,6 @@ export interface AiRun {
   createdAt: string;
   completedAt: string | null;
   pollAfterSeconds: number;
-}
-export interface AiTrackerState {
-  configured: boolean;
-  tracker: AiTracker | null;
-  /** Topics of unarchived prompts, in name order. */
-  topics: string[];
-  prompts: AiPrompt[];
-  brands: AiBrand[];
-  engines: AiEngine[];
-  capabilities: AiCapability[];
-  recentRuns: AiRun[];
-  providerConfigured: boolean;
-}
-export interface AiResearchedPrompt {
-  text: string;
-  /** Near-duplicate prompts merged into this one. */
-  variants: string[];
-  sources: {
-    domain: string;
-    url: string;
-    title: string | null;
-    own: boolean;
-  }[];
-  ownDomainCited: boolean;
-  brandMentioned: boolean;
-  tracked: boolean;
-}
-export interface AiPromptResearchResult {
-  keyword: string;
-  /** Most common questions first. */
-  prompts: AiResearchedPrompt[];
-}
-export interface AiCostEstimate {
-  promptCount: number;
-  engineCount: number;
-  observations: number;
-  providerCostUsd: number;
-  costUsd: number;
-  costCredits: number;
-  /** A one-off Run now check collects live answers, at the live price. */
-  runNowCostUsd: number;
-  runNowCostCredits: number;
-  scheduleInterval: AiScheduleInterval;
-  checksPerMonth: number;
-  monthlyCostUsd: number;
-  currency: "USD";
-  warnings: string[];
 }
 export interface AiBrandResult {
   name: string;
@@ -341,7 +228,7 @@ export interface AiTrend {
  * Countries from the shared market list that DataForSEO cannot collect for an
  * engine. Keep in sync with each engine's DataForSEO locations endpoint.
  */
-export const AI_UNSUPPORTED_LOCATIONS: Record<AiEngine, readonly number[]> = {
+const AI_UNSUPPORTED_LOCATIONS: Record<AiEngine, readonly number[]> = {
   chatgpt: [
     2016, 2162, 2166, 2184, 2275, 2316, 2344, 2446, 2531, 2534, 2535, 2570,
     2574, 2580, 2612, 2772, 2831, 2832, 2833, 2862,
@@ -366,18 +253,6 @@ function liveUnsupportedLocations(engine: AiModelApiEngine): number[] {
   ).map((option) => option.code);
 }
 
-/** "In progress" while a collection is unfinished. */
-export function aiObservationStatusLabel(status: AiObservationStatus): string {
-  return status === "pending" ? "In progress" : status;
-}
-
-/** An empty AI Overviews result means Google showed no overview. */
-export function aiNoAnswerLabel(engine: AiEngine): string {
-  return engine === "google_ai_overview"
-    ? "No AI Overview shown"
-    : "No substantive answer";
-}
-
 /** The selected engines that cannot collect in this country. */
 export function aiEnginesWithoutLocation(
   engines: readonly AiEngine[],
@@ -393,15 +268,4 @@ export function aiCountryLabel(locationCode: number): string {
     LOCATION_OPTIONS.find((option) => option.code === locationCode)?.label ??
     `Location ${locationCode}`
   );
-}
-
-/** "Bulgaria · Bulgarian" */
-export function aiMarketLabel(market: {
-  locationCode: number;
-  languageCode: string;
-}): string {
-  const language =
-    SERP_LANGUAGE_OPTIONS.find((option) => option.code === market.languageCode)
-      ?.label ?? market.languageCode;
-  return `${aiCountryLabel(market.locationCode)} · ${language}`;
 }

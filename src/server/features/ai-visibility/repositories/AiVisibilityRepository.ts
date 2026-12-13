@@ -21,11 +21,8 @@ import {
   type TrackerRow,
 } from "./aiVisibilityConfigurationRepository";
 export type {
-  ConfigurationRows,
   RunRow,
   ObservationRow,
-  PromptRow,
-  TrackerRow,
 } from "./aiVisibilityConfigurationRepository";
 
 const ACTIVE_RUN_STATUSES: RunRow["status"][] = ["queued", "running"];

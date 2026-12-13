@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { AI_PROMPT_LIMIT } from "@/shared/ai-visibility";
-import { scheduleTimeSchema } from "./schedule-time";
 
 export const aiEngineSchema = z.enum([
   "chatgpt",
@@ -12,11 +11,6 @@ export const aiEngineSchema = z.enum([
 ]);
 export const aiProjectSchema = z.object({ projectId: z.string().uuid() });
 const topicSchema = z.string().trim().min(1).max(100);
-const scheduleIntervalSchema = z
-  .enum(["daily", "weekly", "monthly"])
-  .describe(
-    "How often scheduled tracking runs. Monthly runs on the last day of the month.",
-  );
 export const aiTrackerPatchSchema = z.object({
   engines: z
     .array(aiEngineSchema)
@@ -72,43 +66,6 @@ export const aiTrackerPatchSchema = z.object({
 export const saveAiTrackerSchema = aiProjectSchema.extend(
   aiTrackerPatchSchema.shape,
 );
-export const estimateAiCostSchema = aiProjectSchema.extend({
-  scheduleInterval: scheduleIntervalSchema
-    .optional()
-    .describe(
-      "Cadence for the monthly cost estimate. Defaults to the saved schedule, or weekly.",
-    ),
-  patch: aiTrackerPatchSchema
-    .optional()
-    .describe("Optional proposed changes to estimate before saving."),
-  promptIds: z.array(z.string().uuid()).min(1).max(AI_PROMPT_LIMIT).optional(),
-});
-export const setAiScheduleSchema = aiProjectSchema.extend({
-  enabled: z.boolean(),
-  scheduleInterval: scheduleIntervalSchema
-    .optional()
-    .describe(
-      "Cadence when enabling. Defaults to the saved schedule, or weekly. Ignored when pausing.",
-    ),
-  scheduleTime: scheduleTimeSchema
-    .optional()
-    .describe(
-      "Run time when enabling. Omit to keep the current next check when the cadence is unchanged, or to pick a time between 04:00 and 10:00 UTC.",
-    ),
-});
-export const runAiCheckSchema = aiProjectSchema.extend({
-  maxCostUsd: z
-    .number()
-    .positive()
-    .max(100)
-    .describe(
-      "Spending ceiling for this one check: runNowCostUsd from estimate_ai_visibility_cost. The check is refused if its current cost is higher.",
-    ),
-  promptIds: z.array(z.string().uuid()).min(1).max(AI_PROMPT_LIMIT).optional(),
-});
-export const getAiRunSchema = aiProjectSchema.extend({
-  runId: z.string().uuid(),
-});
 export const aiResultsSchema = aiProjectSchema.extend({
   runId: z
     .string()
@@ -172,18 +129,11 @@ export const aiTrendSchema = aiProjectSchema.extend({
       "Length of each period. Compares the latest N days with the N days before.",
     ),
 });
-export const aiAnswerSchema = aiProjectSchema.extend({
-  observationId: z.string().uuid(),
-});
 export const aiExportSchema = aiResultsSchema.extend({
   format: z.enum(["json", "csv"]).default("json"),
 });
 
 export type AiTrackerPatch = z.infer<typeof aiTrackerPatchSchema>;
-export type SaveAiTrackerInput = z.infer<typeof saveAiTrackerSchema>;
-export type EstimateAiCostInput = z.infer<typeof estimateAiCostSchema>;
-export type SetAiScheduleInput = z.infer<typeof setAiScheduleSchema>;
-export type RunAiCheckInput = z.infer<typeof runAiCheckSchema>;
 export type AiResultsInput = z.infer<typeof aiResultsSchema>;
 export type AiPageResultsInput = z.infer<typeof aiPageResultsSchema>;
 export type AiSourcesInput = z.infer<typeof aiSourcesSchema>;

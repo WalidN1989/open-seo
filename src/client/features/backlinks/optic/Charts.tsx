@@ -94,7 +94,7 @@ function keyStep(
   place(Math.max(0, Math.min(count - 1, next)));
 }
 
-export type GrowthMetric = "referringDomains" | "backlinks" | "rank";
+type GrowthMetric = "referringDomains" | "backlinks" | "rank";
 
 const GROWTH_UNIT: Record<GrowthMetric, string> = {
   referringDomains: "referring domains",
@@ -194,7 +194,7 @@ export function GrowthChart({
   );
 }
 
-export type ChangeGrain = "links" | "domains";
+type ChangeGrain = "links" | "domains";
 
 /**
  * Won and lost each month on one shared scale: won above the line, lost

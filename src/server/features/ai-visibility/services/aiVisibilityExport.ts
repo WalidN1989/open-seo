@@ -1,7 +1,4 @@
 import { env } from "cloudflare:workers";
-import { z } from "zod";
-import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
-import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
 import { aiBrandLabel } from "@/shared/ai-visibility";
 import type { AiExportInput } from "@/types/schemas/ai-visibility";
 import { loadAiFullAnswers } from "./aiVisibilityResults";
@@ -88,49 +85,4 @@ export async function exportAiData(input: AiExportInput, baseUrl: string) {
     expiresAt,
     format: input.format,
   };
-}
-
-export async function handleAiVisibilityDownload(
-  request: Request,
-): Promise<Response> {
-  const url = new URL(request.url);
-  if (request.method !== "GET")
-    return new Response("Method not allowed", { status: 405 });
-  const projectId = z
-    .string()
-    .uuid()
-    .safeParse(url.searchParams.get("projectId"));
-  if (!projectId.success) return new Response("Not found", { status: 404 });
-  let auth;
-  try {
-    auth = await resolveUserContextFromHeaders(request.headers);
-  } catch {
-    return new Response("Unauthorized", { status: 401 });
-  }
-  const project = await ProjectRepository.getProjectForOrganization(
-    projectId.data,
-    auth.organizationId,
-  );
-  if (!project) return new Response("Not found", { status: 404 });
-  const id = z.string().uuid().safeParse(url.searchParams.get("exportId"));
-  if (!id.success) return new Response("Not found", { status: 404 });
-  const object = await env.R2.get(
-    `ai-visibility/${projectId.data}/exports/${id.data}`,
-  );
-  if (!object) return new Response("Not found", { status: 404 });
-  if (
-    !object.customMetadata?.expiresAt ||
-    object.customMetadata.expiresAt < new Date().toISOString()
-  )
-    return new Response("Export expired", { status: 410 });
-  const format = object.customMetadata.format === "csv" ? "csv" : "json";
-  return new Response(object.body, {
-    headers: {
-      "Content-Type":
-        format === "csv" ? "text/csv; charset=utf-8" : "application/json",
-      "Content-Disposition": `attachment; filename="ai-visibility.${format}"`,
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
 }

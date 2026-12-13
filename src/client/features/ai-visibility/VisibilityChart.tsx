@@ -19,7 +19,7 @@ const HEIGHT = 196;
 const PAD = { left: 40, right: 16, top: 10, bottom: 26 };
 const TICKS = [0, 25, 50, 75, 100];
 
-export const SERIES = [
+const SERIES = [
   { key: "mention", label: "Brand mentions", className: "av-s-mention" },
   { key: "citation", label: "Owned citations", className: "av-s-citation" },
 ] as const;

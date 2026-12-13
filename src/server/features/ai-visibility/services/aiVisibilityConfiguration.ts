@@ -1,4 +1,3 @@
-import { sort } from "remeda";
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
 import {
   AI_DEFAULT_TOPIC,
@@ -40,16 +39,8 @@ function engineColumns(engines: AiEngine[]) {
   };
 }
 
-export function activeAiPrompts(config: ConfigurationRows): PromptRow[] {
+function activeAiPrompts(config: ConfigurationRows): PromptRow[] {
   return config.prompts.filter((p) => !p.paused && !p.archived);
-}
-
-/** Topics of unarchived prompts, in name order. */
-export function aiTopics(config: ConfigurationRows): string[] {
-  return sort(
-    [...new Set(config.prompts.filter((p) => !p.archived).map((p) => p.topic))],
-    (a, b) => a.localeCompare(b),
-  );
 }
 
 /** The prompts and engines a check collects: every answer it pays for. */

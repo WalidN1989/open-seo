@@ -15,7 +15,7 @@ export class AiVisibilityError extends AppError {
  * Our copy for an answer that failed for a reason with no error code. A failed
  * answer stores this copy or an error code, never a provider's message.
  */
-export const AI_ANSWER_FAILURES = {
+const AI_ANSWER_FAILURES = {
   notArrived:
     "Our data provider hasn't returned this answer yet. You'll only be charged credits if we get it, and the answer will appear here.",
   notCollected:

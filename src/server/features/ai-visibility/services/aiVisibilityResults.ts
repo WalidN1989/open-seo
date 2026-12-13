@@ -30,7 +30,7 @@ import {
   ownedAiDomain,
 } from "./aiVisibilityMatching";
 
-export function aiRunView(
+function aiRunView(
   run: RunRow,
   observations: Pick<ObservationRow, "status">[],
 ): AiRun {
