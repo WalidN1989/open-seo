@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   MapPin,
   ChartLine,
   TextSearch,
@@ -23,7 +24,7 @@ import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 const projectNavItems = [
   {
     to: "/p/$projectId/research-reports" as const,
-    label: "Research reports",
+    label: "Reports",
     icon: FileText,
   },
   {
@@ -151,7 +152,7 @@ function getProjectNavItems(projectId: string) {
 
 // Grouped by scope: "My Site" is the project's own domain (tracked data),
 // "Research" is point-at-anything lookup tools.
-export function getProjectNavGroups(projectId: string) {
+export function getProjectNavGroups(projectId: string, agency = false) {
   const all = getProjectNavItems(projectId);
   const byPath = (path: (typeof projectNavItems)[number]["to"]) =>
     all.find((i) => i.to === path)!;
@@ -169,8 +170,6 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/backlinks"),
         byPath("/p/$projectId/competitors"),
         byPath("/p/$projectId/brand-lookup"),
-
-        byPath("/p/$projectId/research-reports"),
       ],
     },
     {
@@ -181,7 +180,7 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/ai-visibility"),
       ],
     },
-    { label: "Content", items: [byPath("/p/$projectId/optimizations")] },
+
     {
       label: "My Site",
       items: [
@@ -192,6 +191,29 @@ export function getProjectNavGroups(projectId: string) {
         byPath("/p/$projectId/audit"),
       ],
     },
+    {
+      label: "AI Tools",
+      items: [
+        byPath("/p/$projectId/research-reports"),
+        ...(agency
+          ? [
+              linkOptions({
+                to: "/p/$projectId/settings/context",
+                params: { projectId },
+                label: "Context",
+                icon: BookOpen,
+              }),
+              linkOptions({
+                to: "/p/$projectId/ai",
+                params: { projectId },
+                label: "Agent setup",
+                icon: Bot,
+              }),
+            ]
+          : []),
+      ],
+    },
+    { label: "Content", items: [byPath("/p/$projectId/optimizations")] },
   ];
 }
 

@@ -104,21 +104,23 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   // A client sees their own business, not the wiring behind it: the MCP
   // connection is the agency's tool and only prompts a support call here.
   const { data: access } = useWorkspaceAccess();
-  const connectGroup = access?.isClientLogin
-    ? {
-        ...connectNavGroup,
-        items: [
-          ...(access.demoData ? [demoOverviewNavItem] : []),
-          ...connectNavGroup.items.filter(
-            (item) => item.to !== "/p/$projectId/ai",
-          ),
-        ],
-      }
-    : connectNavGroup;
-
+  const connectGroup = {
+    ...connectNavGroup,
+    items: [
+      ...(access?.isClientLogin && access.demoData
+        ? [demoOverviewNavItem]
+        : []),
+      ...connectNavGroup.items.filter((item) => item.to !== "/p/$projectId/ai"),
+    ],
+  };
   const navGroups = inModule
     ? moduleNavGroups
-    : [...(projectId ? getProjectNavGroups(projectId) : []), connectGroup];
+    : [
+        ...(projectId
+          ? getProjectNavGroups(projectId, access?.isClientLogin === false)
+          : []),
+        connectGroup,
+      ];
 
   // PostHog-style sidebar tabs: Browse shows the regular nav, Chat shows the
   // SAM chat history. The tab is view state (switching to Browse leaves the

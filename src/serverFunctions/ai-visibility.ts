@@ -87,3 +87,24 @@ export const editSchedule = createServerFn({ method: "POST" })
       data.engines,
     );
   });
+
+import { aiSourcesSchema } from "@/types/schemas/ai-visibility";
+import { loadAiSources } from "@/server/features/ai-visibility/services/aiVisibilityResults";
+export const trackingCitations = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    aiProjectSchema.extend({
+      runId: z.string().uuid(),
+      cursor: z.string().regex(/^\d+$/).optional(),
+    }),
+  )
+  .handler(({ data, context }) =>
+    loadAiSources(
+      aiSourcesSchema.parse({
+        ...data,
+        projectId: context.projectId,
+        branded: "all",
+        groupBy: "domain",
+      }),
+    ),
+  );

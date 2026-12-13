@@ -165,7 +165,7 @@ export function TotalsCards({
   const { totals, prevTotals, range } = report;
   const deltaTitle = `vs ${range.prevStartDate} to ${range.prevEndDate}`;
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="optic-report optic-gsc-stats grid grid-cols-2 lg:grid-cols-4">
       <TotalCard
         label="Clicks"
         value={formatCount(totals.clicks)}
@@ -209,10 +209,8 @@ function TotalCard({
 }) {
   return (
     <div className="rounded-lg border border-base-300 bg-base-100 p-4">
-      <div className="text-xs uppercase tracking-wide text-base-content/60">
-        {label}
-      </div>
-      <div className="mt-1 flex items-baseline gap-2">
+      <div className="text-xs text-base-content/70">{label}</div>
+      <div className="mt-1 flex flex-wrap items-baseline gap-2">
         <span className="text-2xl font-semibold">{value}</span>
         {delta ? (
           <span

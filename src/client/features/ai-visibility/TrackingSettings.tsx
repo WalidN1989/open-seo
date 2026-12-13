@@ -1,6 +1,5 @@
 import { ScheduleControls } from "./ScheduleControls";
 import { checkTrackedPrompt } from "@/serverFunctions/ai-search";
-import { LatestResults } from "./LatestResults";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -169,7 +168,6 @@ export function TrackingSettings({ projectId }: { projectId: string }) {
           </button>
         </div>
       ))}
-      <LatestResults projectId={projectId} />
     </fieldset>
   );
 }

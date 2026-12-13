@@ -36,13 +36,16 @@ export function LocalSeo({ projectId }: { projectId: string }) {
       localGrid({ data }),
     retry: false,
     onSuccess: () => {
+      setPointIndex(null);
       setSelected("");
       return client.invalidateQueries({ queryKey });
     },
   });
+  const [pointIndex, setPointIndex] = useState<number | null>(null);
   const result = selected ? detail.data : scan.data;
+  const point = result?.grid[pointIndex ?? Math.floor(result.grid.length / 2)];
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 optic-local">
       <h1 className="text-2xl font-semibold">Local SEO</h1>
       <p>
         Check Google Maps mobile rankings around a storefront. Matches the first
@@ -163,110 +166,155 @@ export function LocalSeo({ projectId }: { projectId: string }) {
           This grid could not be saved. Running the search again costs credits.
         </p>
       )}
-      <section className="rounded-xl border border-base-300 bg-base-100 p-4 space-y-3">
-        <h2 className="font-semibold">Scan history</h2>
-        <p className="text-sm">
-          Open a previous grid without spending credits. Only new scans are
-          saved.
-        </p>
-        <div className="flex gap-2 flex-wrap">
-          {history.data?.pages.flat().map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={item.id === selected}
-              className="btn btn-sm h-auto py-2 aria-pressed:btn-primary"
-              onClick={() => setSelected(item.id)}
-            >
-              {item.keyword} · {item.name} · {item.gridSize}×{item.gridSize} ·{" "}
-              {new Date(item.createdAt).toLocaleString()}
-            </button>
-          ))}
-          {history.hasNextPage && (
-            <button
-              className="btn btn-sm"
-              disabled={history.isFetchingNextPage}
-              onClick={() => void history.fetchNextPage()}
-            >
-              Older scans
-            </button>
-          )}
-          {history.isError && (
-            <button
-              className="btn btn-sm"
-              onClick={() => void history.refetch()}
-            >
-              Retry history
-            </button>
-          )}
-          {history.data?.pages[0]?.length === 0 && (
-            <span>No saved grids yet.</span>
-          )}
-        </div>
-        {selected && detail.isPending && (
-          <p role="status">Loading saved grid…</p>
-        )}
-        {selected && (detail.isError || detail.data === null) && (
-          <p role="alert">Saved grid unavailable.</p>
-        )}
-      </section>
-      {result && (
-        <article className="rounded-xl border border-base-300 bg-base-100 p-5 space-y-4">
-          <h2 className="font-semibold">
-            {result.keyword} · {result.matchedBusiness?.title ?? result.name} ·{" "}
-            {result.spacingKm} km spacing
-          </h2>
-          <p>
-            Ranked at {result.summary.pointsFound} of{" "}
-            {result.grid.filter((p) => !p.error).length} successful points · Top
-            3 at {result.summary.top3Count} · Average where ranked{" "}
-            {result.summary.averageRank ?? "—"}
-          </p>
+      <div className={result ? "optic-local-layout" : ""}>
+        <section className="optic-report p-4 space-y-3">
+          <h2 className="font-semibold">Scan history</h2>
           <p className="text-sm">
-            North ↑ · Top 20 checked · — means no match. Select a point for
-            details.
+            Open a previous grid without spending credits. Only new scans are
+            saved.
           </p>
-          <div
-            className="grid gap-2 max-w-2xl"
-            style={{
-              gridTemplateColumns:
-                "repeat(" + result.gridSize + ",minmax(0,1fr))",
-            }}
-          >
-            {result.grid.map((p) => (
-              <details
-                key={p.row + "-" + p.col}
-                className="rounded-lg bg-base-200 text-xs overflow-auto"
+          <div className="flex gap-2 flex-wrap">
+            {history.data?.pages.flat().map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={item.id === selected}
+                className="optic-history-row"
+                onClick={() => {
+                  setPointIndex(null);
+                  setSelected(item.id);
+                }}
               >
-                <summary
-                  className={
-                    "cursor-pointer rounded-lg py-4 text-center font-semibold " +
-                    (p.error
-                      ? "bg-error/20"
-                      : p.rank === null
-                        ? ""
-                        : p.rank <= 3
-                          ? "bg-success/25"
-                          : p.rank <= 10
-                            ? "bg-info/20"
-                            : "bg-warning/20")
-                  }
-                >
-                  {p.error ? "Error" : (p.rank ?? "—")}
-                </summary>
-                <p className="p-2">
-                  {p.latitude}, {p.longitude} ·{" "}
-                  {p.error
-                    ? "Search failed"
-                    : (p.resultsCount ?? 0) +
-                      " results · First listing " +
-                      (p.topResult?.title ?? "—")}
-                </p>
-              </details>
+                <strong>{item.keyword}</strong>
+                <span>
+                  {item.name} · {item.gridSize}×{item.gridSize}
+                </span>
+                <time dateTime={item.createdAt}>
+                  {new Date(item.createdAt).toLocaleString()}
+                </time>
+              </button>
             ))}
+            {history.hasNextPage && (
+              <button
+                className="btn btn-sm"
+                disabled={history.isFetchingNextPage}
+                onClick={() => void history.fetchNextPage()}
+              >
+                Older scans
+              </button>
+            )}
+            {history.isError && (
+              <button
+                className="btn btn-sm"
+                onClick={() => void history.refetch()}
+              >
+                Retry history
+              </button>
+            )}
+            {history.data?.pages[0]?.length === 0 && (
+              <span>No saved grids yet.</span>
+            )}
           </div>
-        </article>
-      )}
+          {selected && detail.isPending && (
+            <p role="status">Loading saved grid…</p>
+          )}
+          {selected && (detail.isError || detail.data === null) && (
+            <p role="alert">Saved grid unavailable.</p>
+          )}
+        </section>
+        {result && (
+          <article className="optic-report p-4 space-y-4">
+            <h2 className="font-semibold">
+              {result.keyword} · {result.matchedBusiness?.title ?? result.name}{" "}
+              · {result.spacingKm} km spacing
+            </h2>
+            <dl className="optic-grid-stats">
+              <div>
+                <dt>Ranked points</dt>
+                <dd>
+                  {result.summary.pointsFound} /{" "}
+                  {result.grid.filter((p) => !p.error).length}
+                </dd>
+              </div>
+              <div>
+                <dt>Top 3</dt>
+                <dd>{result.summary.top3Count}</dd>
+              </div>
+              <div>
+                <dt>Avg. rank</dt>
+                <dd>{result.summary.averageRank ?? "—"}</dd>
+              </div>
+            </dl>
+            <p className="text-xs">
+              North ↑ · Top 20 results · — No match · ! Search failed
+            </p>
+            <div
+              className="optic-grid-map"
+              style={{
+                gridTemplateColumns:
+                  "repeat(" + result.gridSize + ",minmax(0,1fr))",
+              }}
+            >
+              {result.grid.map((p, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  aria-label={
+                    "Row " +
+                    (p.row + 1) +
+                    ", column " +
+                    (p.col + 1) +
+                    ", " +
+                    (p.error
+                      ? "failed"
+                      : p.rank === null
+                        ? "no match"
+                        : "rank " + p.rank)
+                  }
+                  aria-pressed={point === p}
+                  data-rank={
+                    p.error
+                      ? "failed"
+                      : p.rank === null
+                        ? "none"
+                        : p.rank <= 3
+                          ? "top"
+                          : p.rank <= 10
+                            ? "mid"
+                            : "low"
+                  }
+                  onClick={() => setPointIndex(i)}
+                >
+                  {p.error ? "!" : (p.rank ?? "—")}
+                </button>
+              ))}
+            </div>
+            {point && (
+              <div
+                aria-live="polite"
+                className="rounded-lg bg-base-200 p-3 space-y-1"
+              >
+                <strong>
+                  {point.error
+                    ? "Search failed"
+                    : point.rank === null
+                      ? "No match"
+                      : "Rank " + point.rank}
+                </strong>
+                <p>
+                  {point.latitude}, {point.longitude}
+                </p>
+                {!point.error && (
+                  <p>
+                    {point.resultsCount ?? 0} results · First listing{" "}
+                    {point.topResult?.title ?? "—"}
+                  </p>
+                )}
+              </div>
+            )}
+          </article>
+        )}
+      </div>
     </section>
   );
 }
