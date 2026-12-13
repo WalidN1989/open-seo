@@ -175,3 +175,55 @@ export const aiMatches = pgTable(
     ),
   ],
 );
+
+export const aiSchedules = pgTable(
+  "ai_schedules",
+  {
+    promptId: text("prompt_id")
+      .primaryKey()
+      .references(() => aiPrompts.id, { onDelete: "cascade" }),
+    requestedBy: text("requested_by").notNull(),
+    cadence: text("cadence", {
+      enum: ["daily", "weekly", "monthly"],
+    }).notNull(),
+    nextAt: text("next_at").notNull(),
+    lastStatus: text("last_status"),
+    chatgpt: boolean("chatgpt").notNull(),
+    gemini: boolean("gemini").notNull(),
+    claude: boolean("claude").notNull(),
+    perplexity: boolean("perplexity").notNull(),
+  },
+  (t) => [index("ai_schedule_due_idx").on(t.nextAt)],
+);
+export const localScans = pgTable(
+  "local_scans",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    keyword: text("keyword").notNull(),
+    name: text("name").notNull(),
+    matchedTitle: text("matched_title"),
+    gridSize: integer("grid_size").notNull(),
+    spacingMetres: integer("spacing_metres").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("local_scans_project_idx").on(t.projectId, t.createdAt)],
+);
+export const localPoints = pgTable(
+  "local_points",
+  {
+    scanId: text("scan_id")
+      .notNull()
+      .references(() => localScans.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    latitudeE7: integer("latitude_e7").notNull(),
+    longitudeE7: integer("longitude_e7").notNull(),
+    rank: integer("rank"),
+    resultsCount: integer("results_count"),
+    topTitle: text("top_title"),
+    failed: boolean("failed").notNull(),
+  },
+  (t) => [uniqueIndex("local_points_position_idx").on(t.scanId, t.position)],
+);

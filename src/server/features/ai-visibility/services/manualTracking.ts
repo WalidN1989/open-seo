@@ -25,6 +25,7 @@ export async function runOnePrompt(
   promptId: string,
   expectedEngines: AiEngine[],
   billing: BillingCustomerContext,
+  trigger: "manual" | "scheduled" = "manual",
 ) {
   const [config, project] = await Promise.all([
     repo.getConfiguration(projectId),
@@ -71,7 +72,18 @@ export async function runOnePrompt(
     engine,
     branded: aiPromptIsBranded(prompt.text, brands[0]),
   }));
-  if (await repo.getActiveRun(tracker.id))
+  // A terminated worker never reaches finally. Allow a later, independently
+  // authorised check to release the lock without replaying the old request.
+  const active = await repo.getActiveRun(tracker.id);
+  if (active && Date.parse(active.createdAt) < Date.now() - 60 * 60 * 1000) {
+    if (
+      await repo.updateActiveRun(active.id, {
+        status: "failed",
+        completedAt: new Date().toISOString(),
+      })
+    )
+      await repo.failPendingObservations(active.id, "UPSTREAM_UNAVAILABLE");
+  } else if (active)
     throw new AiVisibilityError(
       "ACTIVE_RUN",
       "A tracking check is already in progress.",
@@ -81,7 +93,7 @@ export async function runOnePrompt(
       id: runId,
       trackerId: tracker.id,
       projectId,
-      trigger: "manual",
+      trigger,
       status: "running",
       locationCode: tracker.locationCode,
       languageCode: tracker.languageCode,

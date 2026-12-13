@@ -41,9 +41,11 @@ if [ -n "${INTERNAL_CRON_SECRET:-}" ]; then
   # Worker runtime cannot open sockets, so it lives beside the server too.
   node --import tsx scripts/mail-bridge.ts &
   BRIDGE_PID=$!
+  node scripts/ai-schedule-runner.mjs &
+  AI_PID=$!
   # Take the server down with the helpers rather than leaving a half-running
   # container that looks healthy but processes nothing.
-  trap 'kill "$REPLY_RUNNER_PID" "$BRIDGE_PID" 2>/dev/null' INT TERM EXIT
+  trap 'kill "$REPLY_RUNNER_PID" "$BRIDGE_PID" "$AI_PID" 2>/dev/null' INT TERM EXIT
 else
   echo "INTERNAL_CRON_SECRET not set - delayed WhatsApp replies and mailbox bridge will NOT run."
 fi

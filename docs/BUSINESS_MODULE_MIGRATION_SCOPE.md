@@ -2870,3 +2870,65 @@ No schema, scheduler, billing or communications changes. Local focused checks
 passed (316 tests). Hosted checks, image publication and Coolify cutover remain
 pending. Keep AI tracking migrations separate. Roll back using the previous
 healthy image digest recorded before cutover.
+
+## 2026-12-13 — PR 103 production verification
+
+The owner requested deployment. GitHub had suspended workflows on the fork
+even though the repository Actions permissions API returned enabled. The
+Actions page showed the separate fork reactivation notice. After reactivation
+the PR and merged main ci and docker-build jobs passed without changing rules.
+
+Coolify completed the rolling update at 06:23:48 UTC with image scanning on.
+GitHub workflow 49075581201 published revision
+`658458e89a65c7063707e34b83a248339db08083` at
+`ghcr.io/walidn1989/digital-urgency@sha256:44f52a3b163d3fdee625107f1a57a0cef2589c016eed8a073900ce3f5c38bdfa`.
+The previous healthy rollback digest is
+`sha256:17aa7b91a6f6c3ba9a4ed298e0e509348481f98cd3860ab14f967371c2d896d9`.
+No database migration. Encrypted database and runtime archives were checked
+before cutover. After cutover all baseline IDs across 12 record sets remained,
+migration history and persistent mounts matched, and environment differences
+were limited to container name, revision and image Node 22.23.5 to 22.24.0.
+One mail bridge and one WhatsApp reply runner were active. Global ticker off.
+
+Health returned 200. Products, orders, contacts, stock, WhatsApp, email, voice,
+integrations, quotations, agency invoices, Search Performance, Backlinks and
+Site Audit screens loaded. The restricted workspace still denied invoicing.
+Entitlements were left unchanged per owner. No messages or orders were sent.
+The earlier Shopify catalogue sync error is separate from connection health.
+AI tracking and follow-up Optic work are in draft PR104. The Shopify stock
+candidate is draft PR105. Neither is in this image.
+
+## 2026-12-13 — PR 104 production verification
+
+Owner authorised the branch push and deployment after checks. CI and Docker
+passed on 4d4f4722 and merged main b1d7e3bd039ae12681ae38bd2cc7f5493168ab65.
+Workflow 49083326451 published ghcr.io/walidn1989/digital-urgency@sha256:8aec76dcad57f8d0e7f0718061516b8a48664bf1aaef01c155d81c2cfa187ffd.
+Coolify finished the scanned rolling release at 07:49:57 UTC. Encrypted backups
+and migration history were verified before rollout. Startup applied only 0101
+and all six AI tables exist. Health 200, image revision and digest match,
+persistent mounts and configured environment preserved, zero missing baseline
+IDs across 12 sets, one mail bridge and one WhatsApp runner, global ticker off.
+Authenticated AI and Local SEO navigation, GSC metrics and business screens
+checked read-only. No paid searches or outgoing messages initiated. Tracking
+remains manual. Provider delivery was not tested. PR105 remains separate.
+Rollback to PR103 digest above, retaining additive tables and migration history.
+
+## 2026-12-13 — Staged AI schedules, Maps history and SEO layout
+
+Base b1d7e3bd, branch codex/seo-schedules-history. Development only.
+No existing prompt is enrolled. Owner/admin per-prompt daily, weekly and monthly
+schedules use UTC and first run after an interval. A dedicated container helper
+uses the existing internal secret and only the ai-prompts endpoint tier.
+It must never dispatch business jobs. Do not start a general cron ticker.
+The worker polls every minute when idle and claims one due slot before provider
+calls. It skips missed intervals and checks current membership, prompt state
+and approved models. Stop schedules before changing model choices. A stopped
+schedule cannot cancel provider calls already underway. A later authorised
+check can release a run lock more than one hour old.
+Local SEO saves new UI grids only. Reopening history makes no provider calls.
+New additive migrations PG 0102 and SQLite 0123 were tested in temporary
+databases. Local tests 1598 passed, type-aware lint on changes and selfhost
+build passed. Hosted checks, visual QA and release approval still pending.
+On rollout verify one AI helper, one mail bridge, one WhatsApp runner and no
+global ticker, plus no unexpected schedule rows. Roll back to PR104 digest
+above with tables retained. Review schedules before re-enabling after rollback.

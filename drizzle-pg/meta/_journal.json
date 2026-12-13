@@ -715,6 +715,13 @@
       "when": 1797141374415,
       "tag": "0101_ai_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797148514590,
+      "tag": "0102_prompt_schedules_local_history",
+      "breakpoints": true
     }
   ]
 }

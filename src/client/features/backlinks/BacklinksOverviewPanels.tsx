@@ -88,32 +88,16 @@ function OverviewGrid({
   const domainScope = data.scope === "domain" || data.scope === "subdomains";
 
   return (
-    <div
-      className={`grid grid-cols-1 gap-3 ${domainScope ? "md:grid-cols-2 xl:grid-cols-3" : ""}`}
+    <section
+      className={
+        domainScope ? "optic-backlink-report optic-report" : "optic-report"
+      }
     >
-      <SummaryStatsGrid data={data} summaryStats={summaryStats} />
-      {domainScope ? <TrendPanels data={data} /> : null}
-    </div>
-  );
-}
-
-function SummaryStatsGrid({
-  data,
-  summaryStats,
-}: {
-  data: BacklinksOverviewData;
-  summaryStats: SummaryStat[];
-}) {
-  const hasTrendPanels = data.scope === "domain" || data.scope === "subdomains";
-  const cardClassName = `card bg-base-100 border border-base-300 ${hasTrendPanels ? "md:col-span-2 xl:col-span-1" : ""}`;
-
-  return (
-    <div className={cardClassName}>
-      <div className="card-body p-4 xl:h-full">
-        <div className="grid grid-cols-2 gap-x-6 gap-y-5 xl:gap-y-6">
+      <div className="min-w-0">
+        <div className="grid grid-cols-2 gap-4 p-5 xl:grid-cols-4">
           {summaryStats.map((item) => (
             <div key={item.label}>
-              <div className="text-xs uppercase tracking-wide text-base-content/55">
+              <div className="text-xs text-base-content/70">
                 <HeaderHelpLabel
                   label={item.label}
                   helpText={item.description}
@@ -123,27 +107,18 @@ function SummaryStatsGrid({
             </div>
           ))}
         </div>
+        {domainScope && (
+          <TrendCard title="Growth" description="Last 12 months">
+            <BacklinksTrendChart data={data.trends} />
+          </TrendCard>
+        )}
       </div>
-    </div>
-  );
-}
-
-function TrendPanels({ data }: { data: BacklinksOverviewData }) {
-  return (
-    <>
-      <TrendCard
-        title="Backlink growth"
-        description="Backlinks and referring domains over the last year"
-      >
-        <BacklinksTrendChart data={data.trends} />
-      </TrendCard>
-      <TrendCard
-        title="Won and lost"
-        description="Monthly changes in links or referring domains"
-      >
-        <BacklinksNewLostChart data={data.newLostTrends} />
-      </TrendCard>
-    </>
+      {domainScope && (
+        <TrendCard title="Won and lost" description="Monthly changes">
+          <BacklinksNewLostChart data={data.newLostTrends} />
+        </TrendCard>
+      )}
+    </section>
   );
 }
 
@@ -157,8 +132,8 @@ function TrendCard({
   title: string;
 }) {
   return (
-    <div className="card bg-base-100 border border-base-300">
-      <div className="card-body gap-2 p-4">
+    <div className="min-w-0">
+      <div className="space-y-3 p-5">
         <div>
           <h2 className="text-sm font-medium">{title}</h2>
           <p className="text-xs text-base-content/55">{description}</p>

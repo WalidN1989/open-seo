@@ -157,3 +157,94 @@ details.o-area-ai-visibility {
 .av-tip .o-t-d {
   margin-top: 6px;
 }
+.o-area-ai-visibility {
+  --av-mention: light-dark(#2563eb, #76a8ff);
+  --av-citation: light-dark(#e69f00, #ffc253);
+  .av-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--o-line);
+  }
+  .av-metrics dt {
+    font-size: 12px;
+    color: var(--o-ink-3);
+  }
+  .av-metrics dd {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    margin-top: 4px;
+  }
+  .av-metrics small,
+  .av-meter small {
+    font-size: 11px;
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .av-engine {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--o-line);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .av-engine:last-child {
+    border: 0;
+    padding-bottom: 0;
+  }
+  .av-meter {
+    display: grid;
+    grid-template-columns: minmax(30px, 1fr) 48px 60px;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    margin-top: 6px;
+    text-align: right;
+  }
+  .av-meter span,
+  .av-meter i {
+    display: block;
+    background: var(--o-line);
+    height: 5px;
+    border-radius: 8px;
+  }
+  .av-empty {
+    padding: 36px 12px;
+    text-align: center;
+    color: var(--o-ink-3);
+    font-size: 13px;
+  }
+  .av-own {
+    background: var(--o-accent-tint);
+    box-shadow: inset 3px 0 var(--o-accent);
+  }
+  fieldset {
+    min-width: 0;
+  }
+  .av-overview aside {
+    border-top: 1px solid var(--o-line);
+  }
+  @media (min-width: 1150px) {
+    .av-metrics {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .av-overview {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    }
+    .av-overview aside {
+      border-left: 1px solid var(--o-line);
+      border-top: 0;
+    }
+  }
+}
+.o-area-ai-visibility .av-model-rate {
+  display: block;
+  text-align: center;
+  min-width: 52px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+}

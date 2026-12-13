@@ -106,13 +106,20 @@ export function IssuesView({ issues }: { issues: AuditIssueRow[] }) {
         aria-label="Issue types"
         className="max-h-64 overflow-y-auto border-b border-base-300 md:max-h-[70vh] md:border-b-0 md:border-r"
       >
+        <div className="border-b border-base-300 p-4 text-xs font-medium">
+          {groups.length} {groups.length === 1 ? "issue type" : "issue types"}
+        </div>
         {sections.map(({ severity, groups: sectionGroups }) => (
           <section key={severity}>
             <h3 className="flex items-center gap-2 px-4 pt-4 pb-2 text-xs font-semibold">
               <span
                 className={`size-2 rounded-full ${SEVERITY_DOT[severity]}`}
               />
-              {SEVERITY_LABEL[severity]}
+              {SEVERITY_LABEL[severity]}{" "}
+              <span className="ml-auto font-normal text-base-content/65">
+                {sectionGroups.length}{" "}
+                {sectionGroups.length === 1 ? "type" : "types"}
+              </span>
             </h3>
             {sectionGroups.map((group) => (
               <button

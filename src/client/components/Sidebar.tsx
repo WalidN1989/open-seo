@@ -104,21 +104,23 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   // A client sees their own business, not the wiring behind it: the MCP
   // connection is the agency's tool and only prompts a support call here.
   const { data: access } = useWorkspaceAccess();
-  const connectGroup = access?.isClientLogin
-    ? {
-        ...connectNavGroup,
-        items: [
-          ...(access.demoData ? [demoOverviewNavItem] : []),
-          ...connectNavGroup.items.filter(
-            (item) => item.to !== "/p/$projectId/ai",
-          ),
-        ],
-      }
-    : connectNavGroup;
-
+  const connectGroup = {
+    ...connectNavGroup,
+    items: [
+      ...(access?.isClientLogin && access.demoData
+        ? [demoOverviewNavItem]
+        : []),
+      ...connectNavGroup.items.filter((item) => item.to !== "/p/$projectId/ai"),
+    ],
+  };
   const navGroups = inModule
     ? moduleNavGroups
-    : [...(projectId ? getProjectNavGroups(projectId) : []), connectGroup];
+    : [
+        ...(projectId
+          ? getProjectNavGroups(projectId, access?.isClientLogin === false)
+          : []),
+        connectGroup,
+      ];
 
   // PostHog-style sidebar tabs: Browse shows the regular nav, Chat shows the
   // SAM chat history. The tab is view state (switching to Browse leaves the
@@ -154,7 +156,10 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
   };
 
   return (
-    <div className="flex h-full w-60 flex-col bg-base-200">
+    <div
+      data-project-sidebar=""
+      className="flex h-full w-60 flex-col bg-base-200"
+    >
       <div className="flex items-center justify-between px-4 pb-2 pt-3">
         <Link
           to="/"
@@ -226,7 +231,10 @@ export function Sidebar({ projectId, onNavigate, onClose }: SidebarProps) {
         <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
           {navGroups.map((group) => (
             <div key={group.label} className="mb-1">
-              <div className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-base-content/40">
+              <div
+                data-nav-heading=""
+                className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-base-content/40"
+              >
                 {group.label}
               </div>
               {group.items.map((item) => {

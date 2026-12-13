@@ -208,9 +208,21 @@ export async function searchRankGrid(
   // not a business that simply doesn't rank — surface it instead of an empty grid.
   if (grid.every((point) => point.error)) throw lastError;
 
+  const summary = summarizeGrid(grid);
+  return {
+    grid,
+    summary,
+    matchedBusiness: state.matchedBusiness,
+    gridSize,
+    spacingKm,
+    zoom,
+  };
+}
+
+export function summarizeGrid(grid: GridPointResult[]) {
   const found = grid.filter((point) => point.rank != null);
   const ranks = found.map((point) => point.rank ?? 0);
-  const summary = {
+  return {
     pointsSearched: grid.length,
     pointsFound: found.length,
     averageRank: ranks.length
@@ -222,14 +234,5 @@ export async function searchRankGrid(
       : null,
     top3Count: ranks.filter((rank) => rank <= 3).length,
     top10Count: ranks.filter((rank) => rank <= 10).length,
-  };
-
-  return {
-    grid,
-    summary,
-    matchedBusiness: state.matchedBusiness,
-    gridSize,
-    spacingKm,
-    zoom,
   };
 }

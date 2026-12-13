@@ -1,3 +1,5 @@
+import { usesSeoDesign } from "@/client/navigation/items";
+import "@/client/styles/optic-shell.css";
 import { WorkspaceShortcuts } from "@/client/features/business-modules/WorkspaceShortcuts";
 import { ModulePicker } from "@/client/features/business-modules/ModulePicker";
 import { ReminderPopup } from "@/client/features/reminders/ReminderPopup";
@@ -132,7 +134,12 @@ export function AuthenticatedAppLayout({
 
   return (
     <ProjectNavigationContext.Provider value={sidebarProjectId}>
-      <div className="flex h-[100dvh] bg-base-200">
+      <div
+        data-seo-shell={
+          projectId && usesSeoDesign(location.pathname) ? "optic" : undefined
+        }
+        className="flex h-[100dvh] bg-base-200"
+      >
         <div className="hidden shrink-0 md:block">
           <Sidebar projectId={sidebarProjectId} />
         </div>
@@ -146,7 +153,10 @@ export function AuthenticatedAppLayout({
           {/* PostHog-style cutout: the main content sits on a raised panel with a
             thin strip of the sidebar background above it and a hairline border. */}
           <div className="flex min-h-0 flex-1 flex-col md:pt-2">
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-tl-lg md:border-l md:border-t md:border-base-300">
+            <div
+              data-seo-canvas=""
+              className="flex min-h-0 flex-1 flex-col overflow-hidden bg-base-100 md:rounded-tl-lg md:border-l md:border-t md:border-base-300"
+            >
               <SeoApiStatusBanners
                 shouldShowSeoApiWarning={shouldShowSeoApiWarning}
                 seoApiKeyStatusError={seoApiKeyStatusError}
