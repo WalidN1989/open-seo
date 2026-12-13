@@ -144,3 +144,10 @@ describe("loadAiTrend", () => {
     },
   );
 });
+
+it("accepts project slugs used by Prompt Explorer and rejects blank references", () => {
+  expect(aiTrendSchema.parse({ projectId: "agency-aus" }).projectId).toBe(
+    "agency-aus",
+  );
+  expect(aiTrendSchema.safeParse({ projectId: "  " }).success).toBe(false);
+});
