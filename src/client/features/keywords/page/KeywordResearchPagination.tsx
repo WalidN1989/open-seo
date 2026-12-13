@@ -29,12 +29,12 @@ export function KeywordResearchPagination({
   const end = Math.min(totalCount, page * pageSize);
 
   return (
-    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 border-t border-base-300 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="text-sm tabular-nums text-base-content/70">
         {start.toLocaleString()}-{end.toLocaleString()} of{" "}
         {totalCount.toLocaleString()}
       </div>
-      <div className="flex items-center gap-6">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <label className="flex items-center gap-2 text-sm text-base-content/70">
           <span className="whitespace-nowrap">Rows per page</span>
           <select

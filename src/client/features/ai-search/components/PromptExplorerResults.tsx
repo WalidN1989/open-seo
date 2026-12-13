@@ -24,7 +24,7 @@ type Props = {
 
 export function PromptExplorerResults({ result }: Props) {
   return (
-    <div className="space-y-5">
+    <div className="optic-model-results">
       {result.results.map((modelResult) => (
         <ModelResultCard
           key={modelResult.model}
@@ -48,7 +48,7 @@ function ModelResultCard({
   if (modelResult.status === "error") {
     return (
       <article
-        className={`overflow-hidden rounded-r-lg border border-base-300 border-l-4 ${accent.border} bg-base-100`}
+        className={`min-w-0 overflow-hidden rounded-xl border border-base-300 border-l-2 ${accent.border} bg-base-100`}
       >
         <ModelHeader
           model={modelResult.model}
@@ -69,7 +69,7 @@ function ModelResultCard({
 
   return (
     <article
-      className={`overflow-hidden rounded-r-lg border border-base-300 border-l-4 ${accent.border} bg-base-100`}
+      className={`min-w-0 overflow-hidden rounded-xl border border-base-300 border-l-2 ${accent.border} bg-base-100`}
     >
       <ModelHeader
         model={modelResult.model}
@@ -94,7 +94,7 @@ function ModelResultCard({
 
       {modelResult.fanOutQueries.length > 0 ? (
         <div className="border-t border-base-200 px-5 py-3">
-          <p className="mb-2 text-xs font-medium uppercase tracking-wider text-base-content/50">
+          <p className="mb-2 text-xs font-medium text-base-content/70">
             Related queries the model considered
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -127,7 +127,7 @@ function CitationsList({
 
   return (
     <div className="border-t border-base-200 bg-base-200/30 px-5 py-3">
-      <p className="mb-2 text-xs font-medium uppercase tracking-wider text-base-content/50">
+      <p className="mb-2 text-xs font-medium text-base-content/70">
         Cited sources ({citations.length})
       </p>
       <ul className="space-y-1.5">

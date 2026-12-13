@@ -35,7 +35,7 @@ export function RankTrackingHistoryMatrix({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-base-300">
+    <div className="optic-report optic-rank-history overflow-x-auto">
       <table className="table table-sm">
         <thead>
           <tr>
@@ -57,7 +57,7 @@ export function RankTrackingHistoryMatrix({
             const byRun = cellByKeyword.get(kw.trackingKeywordId);
             return (
               <tr key={kw.trackingKeywordId}>
-                <td className="sticky left-0 z-10 bg-base-100 whitespace-nowrap font-medium">
+                <td className="sticky left-0 z-10 bg-base-100 font-medium [overflow-wrap:anywhere]">
                   {kw.keyword}
                 </td>
                 {runs.map((r, i) => {
@@ -97,17 +97,28 @@ function MatrixCell({
     );
   }
   if (cell.checked === false) {
-    return <span className="text-base-content/60 text-xs">Not checked</span>;
+    return <span className="optic-unchecked text-xs">Not checked</span>;
   }
   if (cell.position === null) {
-    return <span className="text-base-content/40 text-xs">Not found</span>;
+    return <span className="text-base-content/65 text-xs">Not found</span>;
   }
   const change =
     previous?.checked !== false && previous?.position != null
       ? previous.position - cell.position
       : null;
   return (
-    <span className="inline-flex items-center justify-end gap-1 font-mono text-xs">
+    <span
+      className="optic-position"
+      data-band={
+        cell.position <= 3
+          ? "top3"
+          : cell.position <= 10
+            ? "top10"
+            : cell.position <= 20
+              ? "top20"
+              : "below20"
+      }
+    >
       <span>{cell.position}</span>
       {change != null && change > 0 && (
         <span className="text-success">▲{change}</span>
