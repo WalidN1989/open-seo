@@ -2944,3 +2944,16 @@ zero schedules, 1 AI runner, 1 mail bridge, 1 WhatsApp runner, global ticker off
 No missing IDs across 12 record sets. Runtime settings and mounts preserved.
 Health 200. Optional SAM key absent as before. No provider transactions tested.
 Rollback to PR104 digest with additive tables retained and schedules reviewed.
+
+## 2026-12-13 — PR 107 live
+
+Owner authorised push, merge and deployment. Branch and main CI and Docker
+passed. Main 651ac2d47981c692fc025aa18e5a5835d92cc8e0 matched the tested tree.
+Workflow 49091636284 published ghcr.io/walidn1989/digital-urgency@sha256:a37e1539aab352a938fdaa7d6a866467d2002d9780402c9eabc37674adf2021d.
+Coolify scanned rolling release 1ba83270-3438-409c-93d4-396720fcc60c finished.
+Verified at 09:21 UTC. Backup preparation now looks up the running container
+and checks its digest. Encrypted database and runtime backups verified.
+Health 200, unchanged migration history, mounts and runtime configuration.
+No missing IDs in 12 sets, including 33 integrations. One AI runner, one
+WhatsApp runner and one mail bridge. Global ticker off, zero AI schedules.
+No outbound provider tests. Rollback target is the PR 106 digest above.
