@@ -62,11 +62,11 @@ export function PromptTracking({ projectId }: { projectId: string }) {
         <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_1fr]">
           <div className="min-w-0">
             <div className="flex flex-wrap gap-6 text-sm">
-              <span>
-                🔵 Brand mentions <b>{percent(trend.mentions.current)}</b>
+              <span className="av-key">
+                Brand mentions <b>{percent(trend.mentions.current)}</b>
               </span>
-              <span>
-                🟠 Owned citations <b>{percent(trend.citations.current)}</b>
+              <span className="av-key citations">
+                Owned citations <b>{percent(trend.citations.current)}</b>
               </span>
             </div>
             <VisibilityChart points={points} />
