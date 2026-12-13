@@ -90,6 +90,19 @@ describe("GscService.setSite", () => {
     mocks.upsert.mockReset();
   });
 
+  it("keeps the previous mapping when a listed site denies analytics", async () => {
+    mocks.listSites.mockResolvedValue([
+      { siteUrl: "https://x/", permissionLevel: "siteOwner" },
+    ]);
+    mocks.querySearchAnalytics.mockRejectedValueOnce(
+      new GscApiError(403, "denied"),
+    );
+    await expect(
+      GscService.setSite({ ...baseInput, siteUrl: "https://x/" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(mocks.upsert).not.toHaveBeenCalled();
+  });
+
   it("upserts a verified property with the selected grant and userinfo email", async () => {
     mocks.listSites.mockResolvedValue([
       { siteUrl: "https://x/", permissionLevel: "siteOwner" },

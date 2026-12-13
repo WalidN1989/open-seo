@@ -2859,3 +2859,14 @@ A code rollback can retain the additive report tables and saved content; it does
 not restore data or undo provider activity. Do not drop those tables to roll back.
 Private verification evidence is in the owner's seo-pr90 release preparation
 folder; secrets, customer records and backup contents are not committed.
+
+## 2026-12-13 — Search Console and reporting release preparation
+
+PR 103 builds on 5272a8db. Google OAuth was moved to production separately
+and the Digital Urgency AUS property returned 28 daily rows. This code adds
+analytics validation before saving, explicit property selection, retry controls,
+Backlinks chart selectors, a grouped audit issue view and a 2 MiB HTML cap.
+No schema, scheduler, billing or communications changes. Local focused checks
+passed (316 tests). Hosted checks, image publication and Coolify cutover remain
+pending. Keep AI tracking migrations separate. Roll back using the previous
+healthy image digest recorded before cutover.

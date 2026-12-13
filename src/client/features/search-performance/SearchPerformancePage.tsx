@@ -161,7 +161,10 @@ function SearchPerformanceWorkspace({ projectId }: { projectId: string }) {
           </div>
         ) : !report?.connected ? (
           <div className="max-w-2xl">
-            <SearchConsoleConnectionCard projectId={projectId} />
+            <SearchConsoleConnectionCard
+              projectId={projectId}
+              reportUnavailable
+            />
           </div>
         ) : (
           <>
