@@ -84,11 +84,15 @@ export const localGrid = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     await assertPaidPlan(context.organizationId);
-    return searchRankGrid(
+    const result = await searchRankGrid(
       { ...data, target: { name: data.name } },
       context,
       context.project.languageCode,
     );
+    const saved = await saveGrid(context.projectId, data, result)
+      .then(() => true)
+      .catch(() => false);
+    return { ...result, keyword: data.keyword, name: data.name, saved };
   });
 export const researchPrompts = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
@@ -134,3 +138,19 @@ export const researchPrompts = createServerFn({ method: "POST" })
       )
       .toSorted((a, b) => (b.volume ?? -1) - (a.volume ?? -1));
   });
+
+import {
+  listGrids,
+  readGrid,
+  saveGrid,
+} from "@/server/features/local-seo/history";
+export const gridHistory = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    aiProjectSchema.extend({ before: z.string().datetime().optional() }),
+  )
+  .handler(({ context, data }) => listGrids(context.projectId, data.before));
+export const gridDetail = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(aiProjectSchema.extend({ id: z.string().uuid() }))
+  .handler(({ context, data }) => readGrid(context.projectId, data.id));
