@@ -1,0 +1,73 @@
+@import "./optic-tokens.css";
+
+[data-seo-shell="optic"] {
+  background: var(--o-ground);
+  color: var(--o-ink);
+  font-family: var(--o-font);
+  [data-project-sidebar] {
+    background: var(--o-ground);
+    [data-nav-heading] {
+      color: var(--o-ink-3);
+      font-size: 0.75rem;
+      font-weight: 500;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+    nav .sidebar-motion-link {
+      color: var(--o-ink-2);
+      border-radius: var(--o-r-ctl);
+      font-size: 0.85rem;
+      line-height: 1.2rem;
+      &:hover {
+        background: var(--o-line);
+        transform: none;
+        box-shadow: none;
+      }
+      &[aria-current="page"] {
+        background: var(--o-line);
+        color: var(--o-ink);
+        font-weight: 600;
+        svg {
+          color: var(--o-accent-text);
+        }
+      }
+    }
+  }
+  [data-seo-canvas] {
+    background: var(--o-canvas);
+    border-color: var(--o-canvas-edge);
+    h1 {
+      font-size: clamp(1.2rem, 1.6vw, 1.5rem);
+      letter-spacing: -0.025em;
+      line-height: 1.3;
+    }
+    :is(.rounded-xl, .rounded-lg).bg-base-100.border {
+      background: var(--o-slab);
+      border-color: var(--o-slab-edge);
+      border-radius: var(--o-r-panel);
+      box-shadow: none;
+    }
+    .btn-primary:not(:disabled) {
+      background: var(--o-accent);
+      border-color: var(--o-accent);
+      color: white;
+      &:hover {
+        filter: brightness(0.92);
+      }
+    }
+    .table thead th {
+      color: var(--o-ink-3);
+      font-weight: 500;
+    }
+    .table tbody tr:hover {
+      background-color: var(--o-accent-tint);
+    }
+  }
+}
+@media (min-width: 768px) {
+  [data-seo-shell="optic"] [data-seo-canvas] {
+    margin: 0 8px 8px 0;
+    border: 1px solid var(--o-canvas-edge);
+    border-radius: var(--o-r-panel);
+  }
+}

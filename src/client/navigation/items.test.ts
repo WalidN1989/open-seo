@@ -27,3 +27,26 @@ it("keeps AI Visibility and Local SEO in each project without replacing Connect"
     expect(new Set(items.map((i) => i.to)).size).toBe(items.length);
   }
 });
+import { usesSeoDesign } from "./items";
+it("isolates the SEO shell from business and integration screens", () => {
+  for (const path of [
+    "modules",
+    "modules/whatsapp",
+    "modules/invoices",
+    "settings/integrations",
+    "performance",
+    "ai",
+    "sam",
+    "local-seo-fake",
+  ])
+    expect(usesSeoDesign("/p/example/" + path)).toBe(false);
+  for (const path of [
+    "",
+    "ai-visibility",
+    "local-seo",
+    "search-performance",
+    "backlinks",
+    "audit/123",
+  ])
+    expect(usesSeoDesign("/p/example/" + path)).toBe(true);
+});

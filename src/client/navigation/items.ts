@@ -198,3 +198,14 @@ export function getProjectNavGroups(projectId: string) {
 export const dataforseoHelpLinkOptions = linkOptions({
   to: "/help/dataforseo-api-key",
 });
+
+// Opt in only project SEO destinations, never business, settings or chat.
+export function usesSeoDesign(pathname: string) {
+  const route = pathname
+    .replace(/^\/p\/[^/]+(?=\/|$)/, "/p/$projectId")
+    .replace(/\/$/, "");
+  return projectNavItems.some(
+    ({ to }) =>
+      route === to || (to !== "/p/$projectId" && route.startsWith(to + "/")),
+  );
+}
