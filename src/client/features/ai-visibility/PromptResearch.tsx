@@ -28,9 +28,9 @@ export function PromptResearch({ projectId }: { projectId: string }) {
         className="flex flex-wrap gap-3 rounded-xl border border-base-300 bg-base-100 p-4"
         onSubmit={(e) => {
           e.preventDefault();
-          const topic = String(
-            new FormData(e.currentTarget).get("topic"),
-          ).trim();
+          const value = new FormData(e.currentTarget).get("topic");
+          if (typeof value !== "string") return;
+          const topic = value.trim();
           if (
             topic &&
             !research.isPending &&

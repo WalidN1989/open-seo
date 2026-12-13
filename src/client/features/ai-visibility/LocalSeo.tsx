@@ -23,6 +23,15 @@ export function LocalSeo({ projectId }: { projectId: string }) {
         onSubmit={(e) => {
           e.preventDefault();
           const f = new FormData(e.currentTarget);
+          const name = f.get("name");
+          const keyword = f.get("keyword");
+          if (
+            typeof name !== "string" ||
+            typeof keyword !== "string" ||
+            !name.trim() ||
+            !keyword.trim()
+          )
+            return;
           if (
             scan.isPending ||
             !window.confirm(
@@ -34,8 +43,8 @@ export function LocalSeo({ projectId }: { projectId: string }) {
             return;
           scan.mutate({
             projectId,
-            name: String(f.get("name")),
-            keyword: String(f.get("keyword")),
+            name: name.trim(),
+            keyword: keyword.trim(),
             center: {
               latitude: Number(f.get("latitude")),
               longitude: Number(f.get("longitude")),
