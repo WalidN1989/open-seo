@@ -69,19 +69,12 @@ export function SearchConsoleConnectionCard({
     void queryClient.invalidateQueries({ queryKey: GRANT_STATUS_KEY });
   }, [requiresReconnect, queryClient, projectId]);
 
+  // Require an explicit choice. A cached sites response can still mark the
+  // previous client property as selected after a successful switch.
   React.useEffect(() => {
-    if (selection) return;
-    for (const account of accounts) {
-      const selectedSite = account.sites.find((site) => site.isSelected);
-      if (selectedSite) {
-        setSelection({
-          accountId: account.accountId,
-          siteUrl: selectedSite.siteUrl,
-        });
-        return;
-      }
-    }
-  }, [accounts, selection]);
+    setSelection(null);
+    setPicking(false);
+  }, [projectId]);
 
   const setSiteMutation = useMutation({
     mutationFn: (selected: GscSiteSelection) =>
@@ -90,6 +83,8 @@ export function SearchConsoleConnectionCard({
       captureClientEvent("gsc:property_select");
       toast.success("Search Console connected");
       setPicking(false);
+      setSelection(null);
+      void queryClient.invalidateQueries({ queryKey: ["gscSites", projectId] });
       void queryClient.invalidateQueries({ queryKey: connectionKey });
       void queryClient.invalidateQueries({ queryKey: GRANT_STATUS_KEY });
       // The Search Performance report caches {connected:false}; refresh it so
