@@ -15,6 +15,10 @@ export async function handleInternalCronRequest(
   }
 
   const tier = new URL(request.url).searchParams.get("tier") ?? "";
+  if (tier === "ai-prompts") {
+    const { collectDue } = await import("../ai-visibility/services/schedules");
+    return Response.json({ processed: await collectDue() });
+  }
   if (!isCronTier(tier)) {
     return Response.json({ error: "Unknown tier" }, { status: 400 });
   }

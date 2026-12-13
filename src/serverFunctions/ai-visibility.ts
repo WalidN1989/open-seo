@@ -51,3 +51,39 @@ export const latestTrackingResults = createServerFn({ method: "POST" })
       aiResultsSchema.parse({ projectId, runId: latest.id, branded: "all" }),
     );
   });
+
+import { z } from "zod";
+import {
+  configureSchedule,
+  schedulesAvailable,
+} from "@/server/features/ai-visibility/services/schedules";
+import {
+  listSchedules,
+  manager,
+} from "@/server/features/ai-visibility/repositories/schedules";
+export const getSchedules = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(aiProjectSchema)
+  .handler(async ({ context }) => ({
+    rows: await listSchedules(context.projectId),
+    available: await schedulesAvailable(),
+    canEdit: Boolean(await manager(context.projectId, context.userId)),
+  }));
+export const editSchedule = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    aiProjectSchema.extend({
+      promptId: z.string().uuid(),
+      cadence: z.enum(["daily", "weekly", "monthly"]).nullable(),
+      engines: z.array(z.string()).max(4),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    await configureSchedule(
+      context.projectId,
+      context.userId,
+      data.promptId,
+      data.cadence,
+      data.engines,
+    );
+  });

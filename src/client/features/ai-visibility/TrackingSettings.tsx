@@ -1,3 +1,4 @@
+import { ScheduleControls } from "./ScheduleControls";
 import { checkTrackedPrompt } from "@/serverFunctions/ai-search";
 import { LatestResults } from "./LatestResults";
 import { useState } from "react";
@@ -60,7 +61,8 @@ export function TrackingSettings({ projectId }: { projectId: string }) {
     >
       <legend className="font-semibold">Tracking settings</legend>
       <p className="text-sm">
-        Saving prompts is free. Automatic collection is off.
+        Saving prompts is free. Scheduling is optional and uses paid model
+        requests. Stop and recreate schedules after changing models.
       </p>
       <div className="flex flex-wrap gap-2">
         {(["chatgpt", "claude", "gemini", "perplexity"] as const).map(
@@ -126,9 +128,15 @@ export function TrackingSettings({ projectId }: { projectId: string }) {
       {settings.data?.prompts.map((p) => (
         <div
           key={p.id}
-          className="flex items-center justify-between gap-3 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 text-sm"
         >
-          <span className="break-words min-w-0 flex-1">{p.text}</span>
+          <span className="break-words min-w-40 flex-1">{p.text}</span>
+          <ScheduleControls
+            projectId={projectId}
+            promptId={p.id}
+            engines={engines}
+            paused={p.paused}
+          />
           <button
             type="button"
             className="btn btn-sm btn-primary"

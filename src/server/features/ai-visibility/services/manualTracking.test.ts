@@ -88,3 +88,38 @@ it("releases the active run if collection fails", async () => {
   expect(await repo.getActiveRun(config.tracker.id)).toBeNull();
   expect((await repo.listRuns("project"))[0].status).toBe("failed");
 });
+it("protects recent work and releases an abandoned lock without replaying it", async () => {
+  const config = configuration();
+  await repo.saveConfiguration(config);
+  const promptId = config.prompts[0].id;
+  const runId = crypto.randomUUID();
+  await repo.createRun(
+    {
+      id: runId,
+      trackerId: config.tracker.id,
+      projectId: "project",
+      trigger: "scheduled",
+      status: "running",
+      locationCode: 2840,
+      languageCode: "en",
+      createdAt: new Date().toISOString(),
+    },
+    [
+      {
+        id: crypto.randomUUID(),
+        runId,
+        promptId,
+        engine: "chatgpt",
+        branded: false,
+      },
+    ],
+  );
+  const run = () => runOnePrompt("project", promptId, ["chatgpt"], customer);
+  await expect(run()).rejects.toThrow("already in progress");
+  expect(explore).not.toHaveBeenCalled();
+  await repo.updateActiveRun(runId, { createdAt: "2001-01-01T00:00:00.000Z" });
+  explore.mockResolvedValue({ results: [] });
+  await run();
+  expect(explore).toHaveBeenCalledTimes(1);
+  expect((await repo.getRun("project", runId))?.status).toBe("failed");
+});
