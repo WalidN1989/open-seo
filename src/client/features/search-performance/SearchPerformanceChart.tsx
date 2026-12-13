@@ -53,7 +53,7 @@ export function SearchPerformanceChart({
     prevTrend.some((day) => day.impressions > 0);
   return (
     <section
-      className="rounded-xl border border-base-300 bg-base-100 p-4"
+      className="border-t border-base-300 p-4"
       aria-label="Search performance trend"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

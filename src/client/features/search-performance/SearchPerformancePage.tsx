@@ -172,20 +172,25 @@ function SearchPerformanceWorkspace({ projectId }: { projectId: string }) {
               {report.range.startDate}–{report.range.endDate} compared with{" "}
               {report.range.prevStartDate}–{report.range.prevEndDate}
             </p>
-            <TotalsCards report={report} showPosition={isWeb} />
-            <SearchPerformanceChart
-              key={scope}
-              trend={report.trend}
-              prevTrend={report.prevTrend}
-              showPosition={isWeb}
-            />
+            <section
+              aria-label="Search performance summary"
+              className="optic-report overflow-hidden"
+            >
+              <TotalsCards report={report} showPosition={isWeb} />
+              <SearchPerformanceChart
+                key={scope}
+                trend={report.trend}
+                prevTrend={report.prevTrend}
+                showPosition={isWeb}
+              />
+            </section>
             <SearchPerformanceChanges
               projectId={projectId}
               filters={filters}
               dimension={dimension}
               onSelect={setSelection}
             />
-            <div className="overflow-hidden rounded-xl border border-base-300 bg-base-100">
+            <div className="optic-report overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-base-300 px-4 py-3">
                 <div role="tablist" className="tabs tabs-border">
                   {isWeb ? (
