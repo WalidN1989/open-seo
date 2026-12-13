@@ -2932,3 +2932,15 @@ build passed. Hosted checks, visual QA and release approval still pending.
 On rollout verify one AI helper, one mail bridge, one WhatsApp runner and no
 global ticker, plus no unexpected schedule rows. Roll back to PR104 digest
 above with tables retained. Review schedules before re-enabling after rollback.
+
+## 2026-12-13 — PR 106 live
+
+Owner authorised push, merge and release. PR and main CI and Docker passed.
+Main 19ea0abdeced315981a97b3ca11e9ec8744387ba matched the tested tree.
+Workflow 49088585277 published ghcr.io/walidn1989/digital-urgency@sha256:c492f834ffa1b5ebb67d19dbfe2ab16bcaf21a3ddae81b06350a24bd7f9129e2.
+Coolify completed scanned rolling release 7e86bbf0-73f3-4007-9d66-98d9600059c1
+at 08:48:19 UTC. Verified encrypted backup, PG 0102 only, all 3 tables,
+zero schedules, 1 AI runner, 1 mail bridge, 1 WhatsApp runner, global ticker off.
+No missing IDs across 12 record sets. Runtime settings and mounts preserved.
+Health 200. Optional SAM key absent as before. No provider transactions tested.
+Rollback to PR104 digest with additive tables retained and schedules reviewed.
