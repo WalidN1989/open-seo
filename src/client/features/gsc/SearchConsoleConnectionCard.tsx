@@ -24,8 +24,10 @@ const GRANT_STATUS_KEY = ["gscGrantStatus"];
 
 export function SearchConsoleConnectionCard({
   projectId,
+  reportUnavailable = false,
 }: {
   projectId: string;
+  reportUnavailable?: boolean;
 }) {
   const hosted = isHostedClientAuthMode();
   const queryClient = useQueryClient();
@@ -147,11 +149,44 @@ export function SearchConsoleConnectionCard({
           ? undefined
           : selfHostedNeedsSetup
             ? "setup_required"
-            : connected
-              ? "connected"
-              : "disconnected"
+            : connected && reportUnavailable
+              ? undefined
+              : connected
+                ? "connected"
+                : "disconnected"
       }
     >
+      {connected && reportUnavailable && !picking && (
+        <div role="alert" className="mb-4 space-y-2 text-sm">
+          <strong>Google couldn’t load this property’s report.</strong>
+          <p>
+            Check that the account below can open this property in Search
+            Console. Choose another account or renew Google access. If Google
+            says the app is in testing, ask the app owner to add your email as a
+            test user.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={handleConnect}
+            >
+              Reconnect with Google
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() =>
+                void queryClient.invalidateQueries({
+                  queryKey: ["searchPerformance", projectId],
+                })
+              }
+            >
+              Retry report
+            </button>
+          </div>
+        </div>
+      )}
       {connectionQuery.isLoading ? (
         <div className="flex items-center gap-2 text-sm text-base-content/50">
           <span className="loading loading-spinner loading-sm" />

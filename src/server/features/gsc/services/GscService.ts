@@ -169,6 +169,21 @@ async function setSite(input: {
       "You don't have verified access to that Search Console property.",
     );
   }
+  // A saved mapping must work for analytics, not just appear in sites.list.
+  const end = new Date(Date.now() - 3 * 86400000).toISOString().slice(0, 10);
+  try {
+    await client.querySearchAnalytics(input.siteUrl, {
+      startDate: end,
+      endDate: end,
+      rowLimit: 1,
+    });
+  } catch (error) {
+    if (!isExpectedGrantFailure(error)) throw error;
+    throw new AppError(
+      "FORBIDDEN",
+      "Google denied report access. Check this property in Search Console or reconnect with another Google account. Your previous selection is unchanged.",
+    );
+  }
   let connectedAccountEmail: string | null = null;
   try {
     connectedAccountEmail = await client.getUserInfoEmail();
