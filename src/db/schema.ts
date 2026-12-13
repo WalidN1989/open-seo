@@ -114,6 +114,9 @@ const schema = runtimeSchema as unknown as AppSchema;
 export const {
   researchReports,
   reportTemplates,
+  aiSchedules,
+  localScans,
+  localPoints,
   aiTrackers,
   aiPrompts,
   aiRuns,
