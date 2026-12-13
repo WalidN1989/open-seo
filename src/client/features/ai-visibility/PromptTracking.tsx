@@ -1,3 +1,4 @@
+import { TrackingSettings } from "./TrackingSettings";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getAiTrend } from "@/serverFunctions/ai-visibility";
@@ -91,6 +92,7 @@ export function PromptTracking({ projectId }: { projectId: string }) {
           </table>
         </div>
       )}
+      {open && <TrackingSettings key={projectId} projectId={projectId} />}
     </details>
   );
 }
