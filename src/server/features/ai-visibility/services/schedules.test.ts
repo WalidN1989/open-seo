@@ -27,19 +27,17 @@ INSERT INTO member(id,user_id,organization_id,role,created_at) VALUES('m','u','o
   const c = configuration();
   await repo.saveConfiguration(c);
   id = c.prompts[0].id;
-  explore
-    .mockReset()
-    .mockResolvedValue({
-      results: [
-        {
-          model: "chat_gpt",
-          status: "success",
-          text: "Example",
-          citations: [],
-        },
-      ],
-      fetchedAt: later.toISOString(),
-    });
+  explore.mockReset().mockResolvedValue({
+    results: [
+      {
+        model: "chat_gpt",
+        status: "success",
+        text: "Example",
+        citations: [],
+      },
+    ],
+    fetchedAt: later.toISOString(),
+  });
 });
 const enable = () =>
   configureSchedule("project", "u", id, "weekly", ["chatgpt"]);
