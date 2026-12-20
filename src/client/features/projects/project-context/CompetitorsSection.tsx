@@ -34,6 +34,7 @@ export function CompetitorsSection({
   const [suggested, setSuggested] = React.useState<{
     suggestions: CompetitorSuggestion[];
     keywordsUsed: number;
+    keywords: string[];
   } | null>(null);
   const [addingDomain, setAddingDomain] = React.useState<string | null>(null);
 
@@ -42,7 +43,7 @@ export function CompetitorsSection({
     onSuccess: (result) => {
       if (result.status === "no_keywords") {
         toast.error(
-          "Save some keywords first — competitors are found from the terms you're chasing.",
+          "No keywords found for this project’s market. Add saved or tracked keywords, or research keywords first.",
         );
         return;
       }
@@ -134,6 +135,7 @@ export function CompetitorsSection({
         <CompetitorSuggestions
           suggestions={suggested.suggestions}
           keywordsUsed={suggested.keywordsUsed}
+          keywords={suggested.keywords}
           pendingDomain={addingDomain}
           onAdd={acceptSuggestion}
           onDismiss={() => setSuggested(null)}

@@ -45,7 +45,7 @@ export const draftProjectContextFromSite = createServerFn({ method: "POST" })
   );
 
 /**
- * Suggests competitor domains from the project's saved keywords. Charges
+ * Suggests competitor domains from the project's saved, tracked and researched keywords. Charges
  * DataForSEO credits, and like the site draft it suggests rather than saves —
  * a shared results page is not the same thing as a competitor.
  */

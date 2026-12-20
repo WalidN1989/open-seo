@@ -1,16 +1,14 @@
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
-import { KeywordResearchRepository } from "@/server/features/keywords/repositories/KeywordResearchRepository";
+import { CompetitorKeywordRepository } from "../repositories/CompetitorKeywordRepository";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 
 /**
  * Suggests competitor domains from the keywords the project already cares
  * about.
  *
- * Saved keywords are the seed rather than the project's ranked keywords: they
- * are the operator's own curated list, they cost nothing to read, and a
- * competitor for the terms you are chasing is more useful than one for terms
- * you happen to rank for today.
+ * Seeds combine saved keywords, active tracked keywords and prior research in
+ * the project's market. Saved and tracked terms take priority within the cap.
  *
  * Like the context draft, this suggests and never saves. The provider returns
  * whoever shares a results page, which includes directories, marketplaces and
@@ -48,9 +46,13 @@ export async function suggestCompetitors(input: {
   languageCode: string;
   billingCustomer: BillingCustomerContext;
 }) {
-  const keywords = await KeywordResearchRepository.listKeywordTermsByProject(
-    input.projectId,
-    KEYWORD_SEED_LIMIT,
+  const keywords = await CompetitorKeywordRepository.listCompetitorKeywordTerms(
+    {
+      projectId: input.projectId,
+      locationCode: input.locationCode,
+      languageCode: input.languageCode,
+      limit: KEYWORD_SEED_LIMIT,
+    },
   );
   if (keywords.length === 0) return { status: "no_keywords" as const };
 
@@ -96,6 +98,7 @@ export async function suggestCompetitors(input: {
     status: "suggested" as const,
     suggestions,
     keywordsUsed: keywords.length,
+    keywords,
   };
 }
 

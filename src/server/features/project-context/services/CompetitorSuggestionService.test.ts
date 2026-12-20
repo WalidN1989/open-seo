@@ -5,7 +5,7 @@ const mockEnv = vi.hoisted(() => ({ DATABASE_PROVIDER: "d1" }));
 vi.mock("cloudflare:workers", () => ({ env: mockEnv }));
 
 const mocks = vi.hoisted(() => ({
-  listKeywordTermsByProject: vi.fn(),
+  listCompetitorKeywordTerms: vi.fn(),
   listCompetitors: vi.fn(),
   serpCompetitors: vi.fn(),
 }));
@@ -15,14 +15,11 @@ vi.mock("@/server/lib/dataforseo", () => ({
     labs: { serpCompetitors: mocks.serpCompetitors },
   }),
 }));
-vi.mock(
-  "@/server/features/keywords/repositories/KeywordResearchRepository",
-  () => ({
-    KeywordResearchRepository: {
-      listKeywordTermsByProject: mocks.listKeywordTermsByProject,
-    },
-  }),
-);
+vi.mock("../repositories/CompetitorKeywordRepository", () => ({
+  CompetitorKeywordRepository: {
+    listCompetitorKeywordTerms: mocks.listCompetitorKeywordTerms,
+  },
+}));
 vi.mock(
   "@/server/features/project-context/repositories/ProjectContextRepository",
   () => ({
@@ -58,8 +55,8 @@ beforeEach(async () => {
 });
 
 describe("suggesting competitors", () => {
-  it("does not spend credits when the project has no saved keywords", async () => {
-    mocks.listKeywordTermsByProject.mockResolvedValue([]);
+  it("does not spend credits when the project has no eligible keywords", async () => {
+    mocks.listCompetitorKeywordTerms.mockResolvedValue([]);
 
     const result = await CompetitorSuggestionService.suggestCompetitors({
       ...BASE,
@@ -69,8 +66,38 @@ describe("suggesting competitors", () => {
     expect(mocks.serpCompetitors).not.toHaveBeenCalled();
   });
 
+  it("passes Bris2Syd's researched removalist seed to competitor discovery", async () => {
+    mocks.listCompetitorKeywordTerms.mockResolvedValue(["removalist"]);
+    mocks.serpCompetitors.mockResolvedValue([row("rival.com.au", 5)]);
+    const result = await CompetitorSuggestionService.suggestCompetitors({
+      ...BASE,
+      projectId: "62189c23-2aaa-46f2-aabf-63b0497836e2",
+      domain: "bris2syd.com.au",
+      locationCode: 2036,
+    });
+    expect(mocks.listCompetitorKeywordTerms).toHaveBeenCalledWith({
+      projectId: "62189c23-2aaa-46f2-aabf-63b0497836e2",
+      locationCode: 2036,
+      languageCode: "en",
+      limit: 20,
+    });
+    expect(mocks.serpCompetitors).toHaveBeenCalledWith(
+      expect.objectContaining({
+        keywords: ["removalist"],
+        locationCode: 2036,
+        languageCode: "en",
+      }),
+    );
+    expect(result).toMatchObject({
+      status: "suggested",
+      keywords: ["removalist"],
+      keywordsUsed: 1,
+      suggestions: [expect.objectContaining({ domain: "rival.com.au" })],
+    });
+  });
+
   it("ranks suggestions by visibility", async () => {
-    mocks.listKeywordTermsByProject.mockResolvedValue(["books", "novels"]);
+    mocks.listCompetitorKeywordTerms.mockResolvedValue(["books", "novels"]);
     mocks.serpCompetitors.mockResolvedValue([
       row("quieter.lk", 1),
       row("loudest.lk", 9),
@@ -92,7 +119,7 @@ describe("suggesting competitors", () => {
   // Suggesting the project back to itself reads as the tool not knowing what
   // it is looking at.
   it("excludes the project's own domain and its subdomains", async () => {
-    mocks.listKeywordTermsByProject.mockResolvedValue(["books"]);
+    mocks.listCompetitorKeywordTerms.mockResolvedValue(["books"]);
     mocks.serpCompetitors.mockResolvedValue([
       row("bookshopnearme.lk", 9),
       row("www.bookshopnearme.lk", 8),
@@ -112,7 +139,7 @@ describe("suggesting competitors", () => {
   });
 
   it("excludes competitors already on the list", async () => {
-    mocks.listKeywordTermsByProject.mockResolvedValue(["books"]);
+    mocks.listCompetitorKeywordTerms.mockResolvedValue(["books"]);
     mocks.listCompetitors.mockResolvedValue([{ domain: "known-rival.lk" }]);
     mocks.serpCompetitors.mockResolvedValue([
       row("known-rival.lk", 9),
@@ -131,7 +158,7 @@ describe("suggesting competitors", () => {
   });
 
   it("asks the provider for organic results in the project's market", async () => {
-    mocks.listKeywordTermsByProject.mockResolvedValue(["books"]);
+    mocks.listCompetitorKeywordTerms.mockResolvedValue(["books"]);
 
     await CompetitorSuggestionService.suggestCompetitors({
       ...BASE,
@@ -148,7 +175,7 @@ describe("suggesting competitors", () => {
   });
 
   it("drops provider rows that carry no domain", async () => {
-    mocks.listKeywordTermsByProject.mockResolvedValue(["books"]);
+    mocks.listCompetitorKeywordTerms.mockResolvedValue(["books"]);
     mocks.serpCompetitors.mockResolvedValue([
       { visibility: 9 },
       row("real.lk", 1),
