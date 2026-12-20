@@ -1,4 +1,5 @@
 import {
+  integer,
   index,
   primaryKey,
   sqliteTable,
@@ -115,4 +116,56 @@ export const projectResearchLog = sqliteTable(
       table.entryDate,
     ),
   ],
+);
+
+export const projectCompetitorRules = sqliteTable(
+  "project_competitor_rules",
+  {
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    domain: text("domain").notNull(),
+    action: text("action", { enum: ["exclude", "restore"] }).notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.projectId, table.domain] })],
+);
+
+export const researchSources = sqliteTable(
+  "research_sources",
+  {
+    id: text("id").primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    fingerprint: text("fingerprint").notNull(),
+    source: text("source").notNull(),
+    scope: text("scope").notNull(),
+    actor: text("actor").notNull(),
+    kind: text("kind").notNull(),
+    original: text("original"),
+    observed: text("observed"),
+    coveredThrough: text("covered_through"),
+    saved: text("saved").notNull(),
+  },
+  (t) => [
+    uniqueIndex("research_source_key").on(t.projectId, t.fingerprint),
+    index("research_source_time").on(t.projectId, t.saved),
+  ],
+);
+export const researchRows = sqliteTable(
+  "research_rows",
+  {
+    id: text("id").primaryKey(),
+    sourceId: text("source_id")
+      .notNull()
+      .references(() => researchSources.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    domain: text("domain"),
+    keyword: text("keyword"),
+    url: text("url"),
+    summary: text("summary").notNull(),
+    raw: text("raw").notNull(),
+  },
+  (t) => [uniqueIndex("research_row_number").on(t.sourceId, t.position)],
 );

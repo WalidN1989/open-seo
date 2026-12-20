@@ -110,12 +110,13 @@ function best<T extends { rank: number }>(rows: T[]): T | null {
 export function pagesByCompetitor(
   observations: PageObservation[],
   ownDomain: string | null,
+  excluded?: string[],
 ) {
   type Tally = CompetitorPage & { keywords: Set<string> };
   const byDomain = new Map<string, Map<string, Tally>>();
   for (const row of observations) {
     if (!row.url) continue;
-    if (!isCompetitorDomain(row.domain, ownDomain)) continue;
+    if (!isCompetitorDomain(row.domain, ownDomain, excluded)) continue;
     const url = canonicalUrl(row.url);
     const pages: Map<string, Tally> =
       byDomain.get(row.domain) ?? new Map<string, Tally>();
@@ -165,7 +166,11 @@ export function pagesByCompetitor(
  */
 export function findPageGaps(
   observations: PageObservation[],
-  options: { ownDomain: string | null; minRivals?: number },
+  options: {
+    ownDomain: string | null;
+    excluded?: string[];
+    minRivals?: number;
+  },
 ): PageGap[] {
   const minRivals = options.minRivals ?? 2;
   const own = options.ownDomain?.toLowerCase().replace(/^www\./, "") ?? null;
@@ -180,7 +185,8 @@ export function findPageGaps(
   for (const [keyword, rows] of byKeyword) {
     const dedicated = new Map<string, CompetitorPage>();
     for (const row of rows) {
-      if (!row.url || !isCompetitorDomain(row.domain, own)) continue;
+      if (!row.url || !isCompetitorDomain(row.domain, own, options.excluded))
+        continue;
       if (!isDedicatedPage(row.url)) continue;
       // One page per rival: three URLs from the same site is still one rival
       // who decided this search deserves its own page.

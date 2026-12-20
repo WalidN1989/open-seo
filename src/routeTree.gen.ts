@@ -83,6 +83,7 @@ import { Route as ProjectPProjectIdAuditRouteImport } from './routes/_project/p/
 import { Route as ProjectPProjectIdAiRouteImport } from './routes/_project/p/$projectId/ai'
 import { Route as ProjectPProjectIdModulesRouteRouteImport } from './routes/_project/p/$projectId/modules/route'
 import { Route as ProjectPProjectIdSettingsIndexRouteImport } from './routes/_project/p/$projectId/settings/index'
+import { Route as ProjectPProjectIdResearchIndexRouteImport } from './routes/_project/p/$projectId/research/index'
 import { Route as ProjectPProjectIdResearchReportsIndexRouteImport } from './routes/_project/p/$projectId/research-reports/index'
 import { Route as ProjectPProjectIdRankTrackingIndexRouteImport } from './routes/_project/p/$projectId/rank-tracking/index'
 import { Route as ProjectPProjectIdOptimizationsIndexRouteImport } from './routes/_project/p/$projectId/optimizations/index'
@@ -516,6 +517,12 @@ const ProjectPProjectIdSettingsIndexRoute =
     path: '/',
     getParentRoute: () => ProjectPProjectIdSettingsRoute,
   } as any)
+const ProjectPProjectIdResearchIndexRoute =
+  ProjectPProjectIdResearchIndexRouteImport.update({
+    id: '/research/',
+    path: '/research/',
+    getParentRoute: () => ProjectPProjectIdRouteRoute,
+  } as any)
 const ProjectPProjectIdResearchReportsIndexRoute =
   ProjectPProjectIdResearchReportsIndexRouteImport.update({
     id: '/research-reports/',
@@ -852,6 +859,7 @@ export interface FileRoutesByFullPath {
   '/p/$projectId/optimizations/': typeof ProjectPProjectIdOptimizationsIndexRoute
   '/p/$projectId/rank-tracking/': typeof ProjectPProjectIdRankTrackingIndexRoute
   '/p/$projectId/research-reports/': typeof ProjectPProjectIdResearchReportsIndexRoute
+  '/p/$projectId/research/': typeof ProjectPProjectIdResearchIndexRoute
   '/p/$projectId/settings/': typeof ProjectPProjectIdSettingsIndexRoute
   '/p/$projectId/audit/issues/$resultId': typeof ProjectPProjectIdAuditIssuesResultIdRoute
   '/p/$projectId/modules/crm/analytics': typeof ProjectPProjectIdModulesCrmAnalyticsRoute
@@ -957,6 +965,7 @@ export interface FileRoutesByTo {
   '/p/$projectId/optimizations': typeof ProjectPProjectIdOptimizationsIndexRoute
   '/p/$projectId/rank-tracking': typeof ProjectPProjectIdRankTrackingIndexRoute
   '/p/$projectId/research-reports': typeof ProjectPProjectIdResearchReportsIndexRoute
+  '/p/$projectId/research': typeof ProjectPProjectIdResearchIndexRoute
   '/p/$projectId/settings': typeof ProjectPProjectIdSettingsIndexRoute
   '/p/$projectId/audit/issues/$resultId': typeof ProjectPProjectIdAuditIssuesResultIdRoute
   '/p/$projectId/modules/crm/analytics': typeof ProjectPProjectIdModulesCrmAnalyticsRoute
@@ -1074,6 +1083,7 @@ export interface FileRoutesById {
   '/_project/p/$projectId/optimizations/': typeof ProjectPProjectIdOptimizationsIndexRoute
   '/_project/p/$projectId/rank-tracking/': typeof ProjectPProjectIdRankTrackingIndexRoute
   '/_project/p/$projectId/research-reports/': typeof ProjectPProjectIdResearchReportsIndexRoute
+  '/_project/p/$projectId/research/': typeof ProjectPProjectIdResearchIndexRoute
   '/_project/p/$projectId/settings/': typeof ProjectPProjectIdSettingsIndexRoute
   '/_project/p/$projectId/audit/issues/$resultId': typeof ProjectPProjectIdAuditIssuesResultIdRoute
   '/_project/p/$projectId/modules/crm/analytics': typeof ProjectPProjectIdModulesCrmAnalyticsRoute
@@ -1189,6 +1199,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/optimizations/'
     | '/p/$projectId/rank-tracking/'
     | '/p/$projectId/research-reports/'
+    | '/p/$projectId/research/'
     | '/p/$projectId/settings/'
     | '/p/$projectId/audit/issues/$resultId'
     | '/p/$projectId/modules/crm/analytics'
@@ -1294,6 +1305,7 @@ export interface FileRouteTypes {
     | '/p/$projectId/optimizations'
     | '/p/$projectId/rank-tracking'
     | '/p/$projectId/research-reports'
+    | '/p/$projectId/research'
     | '/p/$projectId/settings'
     | '/p/$projectId/audit/issues/$resultId'
     | '/p/$projectId/modules/crm/analytics'
@@ -1410,6 +1422,7 @@ export interface FileRouteTypes {
     | '/_project/p/$projectId/optimizations/'
     | '/_project/p/$projectId/rank-tracking/'
     | '/_project/p/$projectId/research-reports/'
+    | '/_project/p/$projectId/research/'
     | '/_project/p/$projectId/settings/'
     | '/_project/p/$projectId/audit/issues/$resultId'
     | '/_project/p/$projectId/modules/crm/analytics'
@@ -1997,6 +2010,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectPProjectIdSettingsIndexRouteImport
       parentRoute: typeof ProjectPProjectIdSettingsRoute
     }
+    '/_project/p/$projectId/research/': {
+      id: '/_project/p/$projectId/research/'
+      path: '/research'
+      fullPath: '/p/$projectId/research/'
+      preLoaderRoute: typeof ProjectPProjectIdResearchIndexRouteImport
+      parentRoute: typeof ProjectPProjectIdRouteRoute
+    }
     '/_project/p/$projectId/research-reports/': {
       id: '/_project/p/$projectId/research-reports/'
       path: '/research-reports'
@@ -2535,6 +2555,7 @@ interface ProjectPProjectIdRouteRouteChildren {
   ProjectPProjectIdCompetitorsIndexRoute: typeof ProjectPProjectIdCompetitorsIndexRoute
   ProjectPProjectIdOptimizationsIndexRoute: typeof ProjectPProjectIdOptimizationsIndexRoute
   ProjectPProjectIdResearchReportsIndexRoute: typeof ProjectPProjectIdResearchReportsIndexRoute
+  ProjectPProjectIdResearchIndexRoute: typeof ProjectPProjectIdResearchIndexRoute
 }
 
 const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
@@ -2574,6 +2595,7 @@ const ProjectPProjectIdRouteRouteChildren: ProjectPProjectIdRouteRouteChildren =
       ProjectPProjectIdOptimizationsIndexRoute,
     ProjectPProjectIdResearchReportsIndexRoute:
       ProjectPProjectIdResearchReportsIndexRoute,
+    ProjectPProjectIdResearchIndexRoute: ProjectPProjectIdResearchIndexRoute,
   }
 
 const ProjectPProjectIdRouteRouteWithChildren =

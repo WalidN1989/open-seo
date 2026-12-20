@@ -23,7 +23,15 @@ vi.mock("../repositories/CompetitorKeywordRepository", () => ({
 vi.mock(
   "@/server/features/project-context/repositories/ProjectContextRepository",
   () => ({
-    ProjectContextRepository: { listCompetitors: mocks.listCompetitors },
+    ProjectContextRepository: {
+      excludedDomains: async () => [
+        "reddit.com",
+        "facebook.com",
+        "youtube.com",
+        "directory.test",
+      ],
+      listCompetitors: mocks.listCompetitors,
+    },
   }),
 );
 
@@ -96,6 +104,20 @@ describe("suggesting competitors", () => {
     });
   });
 
+  it("filters project exclusions and subdomains before ranking", async () => {
+    mocks.listCompetitorKeywordTerms.mockResolvedValue(["book"]);
+    mocks.serpCompetitors.mockResolvedValue(
+      [
+        "reddit.com",
+        "m.facebook.com",
+        "youtube.com",
+        "local.directory.test",
+        "notreddit.com",
+      ].map((d) => row(d, 2)),
+    );
+    const result = await CompetitorSuggestionService.suggestCompetitors(BASE);
+    expect(result.suggestions?.map((r) => r.domain)).toEqual(["notreddit.com"]);
+  });
   it("ranks suggestions by visibility", async () => {
     mocks.listCompetitorKeywordTerms.mockResolvedValue(["books", "novels"]);
     mocks.serpCompetitors.mockResolvedValue([
@@ -190,3 +212,7 @@ describe("suggesting competitors", () => {
     );
   });
 });
+
+vi.mock("@/server/features/research-hub/ResearchService", () => ({
+  ResearchService: { captureCompetitors: async () => undefined },
+}));

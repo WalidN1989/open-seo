@@ -20,6 +20,7 @@ const contextOutputSchema = {
   sections: z.array(looseObjectOutputSchema),
   missingSections: z.array(z.string()),
   customSections: z.array(looseObjectOutputSchema),
+  excludedCompetitorDomains: z.array(z.string()),
   competitors: z.array(looseObjectOutputSchema),
   keyPages: z.array(looseObjectOutputSchema),
   researchLog: z.array(looseObjectOutputSchema),

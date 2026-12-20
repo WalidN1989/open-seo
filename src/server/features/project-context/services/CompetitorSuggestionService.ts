@@ -1,3 +1,5 @@
+import { ResearchService } from "@/server/features/research-hub/ResearchService";
+import { matchesCompetitorDomain } from "@/shared/competitorRules";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
 import { CompetitorKeywordRepository } from "../repositories/CompetitorKeywordRepository";
@@ -32,13 +34,6 @@ function domainAt(row: CompetitorRow): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-/** www and subdomains of a host we already know about are the same site. */
-function hostMatches(host: string, domain: string): boolean {
-  const a = host.replace(/^www\./, "").toLowerCase();
-  const b = domain.replace(/^www\./, "").toLowerCase();
-  return a === b || a.endsWith(`.${b}`);
-}
-
 export async function suggestCompetitors(input: {
   projectId: string;
   domain: string | null;
@@ -67,12 +62,20 @@ export async function suggestCompetitors(input: {
     limit: PROVIDER_ROW_LIMIT,
   });
 
+  await ResearchService.captureCompetitors(
+    input.projectId,
+    keywords,
+    input.locationCode,
+    input.languageCode,
+    rows,
+  );
   // Never suggest the project itself, and never re-suggest a domain already
   // on the list — both read as the tool not knowing what it is looking at.
   const existing = await ProjectContextRepository.listCompetitors(
     input.projectId,
   );
   const known = [
+    ...(await ProjectContextRepository.excludedDomains(input.projectId)),
     ...existing.map((competitor) => competitor.domain),
     ...(input.domain ? [input.domain.replace(/^https?:\/\//, "")] : []),
   ];
@@ -81,7 +84,8 @@ export async function suggestCompetitors(input: {
     .flatMap((row) => {
       const domain = domainAt(row);
       if (!domain) return [];
-      if (known.some((entry) => hostMatches(domain, entry))) return [];
+      if (known.some((entry) => matchesCompetitorDomain(domain, entry)))
+        return [];
       return [
         {
           domain,

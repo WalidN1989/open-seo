@@ -1,3 +1,4 @@
+import { capture } from "./research-test-mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   findSerpCompetitorsTool,
@@ -75,6 +76,7 @@ async function runSerpCompetitors(args: MarketArgs) {
 
 describe("market resolution for Labs tools", () => {
   beforeEach(() => {
+    capture.mockClear();
     setProject({ locationCode: 2840, languageCode: "en" });
   });
 

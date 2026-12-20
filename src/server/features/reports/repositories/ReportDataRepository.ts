@@ -1,3 +1,5 @@
+import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
+import { isExcluded } from "@/shared/competitorRules";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { SerpObservationRepository } from "@/server/features/competitors/repositories/SerpObservationRepository";
@@ -10,7 +12,6 @@ import {
   gscConnections,
   keywordMetrics,
   optimizationOpportunities,
-  projectCompetitors,
   projects,
   rankCheckRuns,
   rankSnapshots,
@@ -185,15 +186,14 @@ async function siteHealth(projectId: string) {
 }
 
 async function competitors(projectId: string) {
-  return db
-    .select({
-      domain: projectCompetitors.domain,
-      name: projectCompetitors.name,
-    })
-    .from(projectCompetitors)
-    .where(eq(projectCompetitors.projectId, projectId))
-    .orderBy(projectCompetitors.domain)
-    .limit(8);
+  const [records, excluded] = await Promise.all([
+    ProjectContextRepository.listCompetitors(projectId),
+    ProjectContextRepository.excludedDomains(projectId),
+  ]);
+  return records
+    .filter((r) => !isExcluded(r.domain, excluded))
+    .slice(0, 8)
+    .map(({ domain, name }) => ({ domain, name }));
 }
 
 /**
@@ -212,6 +212,7 @@ async function observedCompetitors(
     await SerpObservationRepository.listForProject(projectId);
   if (!observations.length) return [];
   return rankCompetitors(observations, {
+    excluded: await ProjectContextRepository.excludedDomains(projectId),
     ownDomain,
     minKeywords: 2,
     limit: 6,

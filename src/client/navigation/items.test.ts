@@ -15,6 +15,7 @@ it("keeps AI Visibility and Local SEO in each project without replacing Connect"
       "Rank Tracking",
       "Local SEO",
       "Saved Keywords",
+      "Research Hub",
       "Site Audit",
     ]);
     expect(getConnectNavGroup(projectId).items.map((i) => i.label)).toEqual([
