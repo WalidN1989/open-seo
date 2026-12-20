@@ -1,3 +1,4 @@
+import { isExcluded } from "@/shared/competitorRules";
 import { runBatch } from "@/db/runBatch";
 import { AppError } from "@/server/lib/errors";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
@@ -33,9 +34,10 @@ function normalizeDomain(value: string) {
 
 async function overview(projectId: string) {
   const project = await ProjectRepository.getProjectById(projectId);
-  const [tracked, observations] = await Promise.all([
+  const [tracked, observations, excluded] = await Promise.all([
     ProjectContextRepository.listCompetitors(projectId),
     SerpObservationRepository.listForProject(projectId),
+    ProjectContextRepository.excludedDomains(projectId),
   ]);
 
   const trackedDomains = new Set(tracked.map((row) => row.domain));
@@ -43,6 +45,7 @@ async function overview(projectId: string) {
     ownDomain: project?.domain ?? null,
     minKeywords: MIN_KEYWORDS_TO_SUGGEST,
     limit: 25,
+    excluded,
   });
 
   // What a domain is worth knowing does not change once it is tracked, so the
@@ -52,16 +55,18 @@ async function overview(projectId: string) {
   const ownDomain = project?.domain ?? null;
   return {
     /** Their pages, and the searches they built one for and we did not. */
-    pages: pagesByCompetitor(observations, ownDomain),
-    gaps: findPageGaps(observations, { ownDomain }),
-    tracked: tracked.map((row) => ({
-      id: row.id,
-      domain: row.domain,
-      name: row.name,
-      notes: row.notes,
-      updatedBy: row.updatedBy,
-      seen: evidence.get(row.domain) ?? null,
-    })),
+    pages: pagesByCompetitor(observations, ownDomain, excluded),
+    gaps: findPageGaps(observations, { ownDomain, excluded }),
+    tracked: tracked
+      .filter((row) => !isExcluded(row.domain, excluded))
+      .map((row) => ({
+        id: row.id,
+        domain: row.domain,
+        name: row.name,
+        notes: row.notes,
+        updatedBy: row.updatedBy,
+        seen: evidence.get(row.domain) ?? null,
+      })),
     discovered: ranked.filter((item) => !trackedDomains.has(item.domain)),
     keywordsSeen: new Set(observations.map((row) => row.keyword)).size,
   };
@@ -78,9 +83,10 @@ async function overview(projectId: string) {
 async function evidenceFor(projectId: string, keyword: string) {
   const term = keyword.trim().toLowerCase();
   if (!term) return null;
-  const [project, observations] = await Promise.all([
+  const [project, observations, excluded] = await Promise.all([
     ProjectRepository.getProjectById(projectId),
     SerpObservationRepository.listForProject(projectId),
+    ProjectContextRepository.excludedDomains(projectId),
   ]);
   const forKeyword = observations.filter(
     (row) => row.keyword.trim().toLowerCase() === term,
@@ -91,8 +97,8 @@ async function evidenceFor(projectId: string, keyword: string) {
   // One rival with a page is a preference, so the gap rule wants two — but the
   // detail page is showing evidence rather than deciding, and one rival having
   // built a page is still worth seeing.
-  const [gap] = findPageGaps(forKeyword, { ownDomain, minRivals: 1 });
-  const pages = pagesByCompetitor(forKeyword, ownDomain);
+  const [gap] = findPageGaps(forKeyword, { ownDomain, minRivals: 1, excluded });
+  const pages = pagesByCompetitor(forKeyword, ownDomain, excluded);
   return {
     keyword: term,
     dedicated: gap?.dedicated ?? [],
@@ -106,6 +112,16 @@ async function track(
   input: { domain: string; name?: string | null; notes?: string | null },
 ) {
   const domain = normalizeDomain(input.domain);
+  if (
+    isExcluded(
+      domain,
+      await ProjectContextRepository.excludedDomains(projectId),
+    )
+  )
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "Restore the excluded domain in project settings first.",
+    );
   if (!domain || !domain.includes(".")) {
     throw new AppError("VALIDATION_ERROR", "That does not look like a domain.");
   }

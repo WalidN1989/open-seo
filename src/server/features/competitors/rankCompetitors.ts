@@ -1,3 +1,4 @@
+import { platformDefaults, isExcluded } from "@/shared/competitorRules";
 /**
  * Turning SERP positions into a list of competitors.
  *
@@ -35,10 +36,9 @@ type Competitor = {
  */
 const NOT_COMPETITORS = [
   "wikipedia.org",
-  "reddit.com",
+
   "quora.com",
-  "youtube.com",
-  "facebook.com",
+
   "instagram.com",
   "linkedin.com",
   "pinterest.com",
@@ -80,13 +80,18 @@ function normalizeDomain(domain: string) {
     .replace(/^www\./, "");
 }
 
-export function isCompetitorDomain(domain: string, ownDomain: string | null) {
+export function isCompetitorDomain(
+  domain: string,
+  ownDomain: string | null,
+  excluded = platformDefaults,
+) {
   const candidate = normalizeDomain(domain);
   if (!candidate || candidate.includes(" ")) return false;
   if (ownDomain && candidate === normalizeDomain(ownDomain)) return false;
-  if (GOVERNMENT.test(candidate)) return false;
+  if (isExcluded(candidate, excluded) || GOVERNMENT.test(candidate))
+    return false;
   return !NOT_COMPETITORS.some(
-    (excluded) => candidate === excluded || candidate.endsWith(`.${excluded}`),
+    (entry) => candidate === entry || candidate.endsWith(`.${entry}`),
   );
 }
 
@@ -99,11 +104,23 @@ export function isCompetitorDomain(domain: string, ownDomain: string | null) {
  */
 export function rankCompetitors(
   observations: Observation[],
-  options: { ownDomain: string | null; limit?: number; minKeywords?: number },
+  options: {
+    ownDomain: string | null;
+    excluded?: string[];
+    limit?: number;
+    minKeywords?: number;
+  },
 ): Competitor[] {
   const byDomain = new Map<string, Observation[]>();
   for (const observation of observations) {
-    if (!isCompetitorDomain(observation.domain, options.ownDomain)) continue;
+    if (
+      !isCompetitorDomain(
+        observation.domain,
+        options.ownDomain,
+        options.excluded,
+      )
+    )
+      continue;
     const domain = normalizeDomain(observation.domain);
     const list = byDomain.get(domain);
     if (list) list.push(observation);

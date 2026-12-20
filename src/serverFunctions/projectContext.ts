@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { domainField } from "@/types/schemas/domain";
 import { createServerFn } from "@tanstack/react-start";
 import { CompetitorSuggestionService } from "@/server/features/project-context/services/CompetitorSuggestionService";
 import { ContextDraftService } from "@/server/features/project-context/services/ContextDraftService";
@@ -8,6 +10,21 @@ import {
   updateProjectContextSchema,
 } from "@/types/schemas/projectContext";
 
+export const setCompetitorExclusion = createServerFn({ method: "POST" })
+  .middleware(requireProjectContext)
+  .validator(
+    getProjectContextSchema.extend({
+      domain: domainField,
+      exclude: z.boolean(),
+    }),
+  )
+  .handler(({ context, data }) =>
+    ProjectContextService.setExclusion(
+      context.projectId,
+      data.domain,
+      data.exclude,
+    ),
+  );
 export const getProjectContext = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(getProjectContextSchema)

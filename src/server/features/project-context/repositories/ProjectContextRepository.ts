@@ -1,8 +1,10 @@
+import { platformDefaults } from "@/shared/competitorRules";
 import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
 import type { runBatch } from "@/db/runBatch";
 import {
   projectCompetitors,
+  projectCompetitorRules,
   projectContextSections,
   projectKeyPages,
   projectResearchLog,
@@ -93,6 +95,33 @@ function deleteSection(tx: Tx, projectId: string, key: string) {
     );
 }
 
+async function excludedDomains(projectId: string) {
+  const rows = await db
+    .select()
+    .from(projectCompetitorRules)
+    .where(eq(projectCompetitorRules.projectId, projectId));
+  const domains = new Set(platformDefaults);
+  for (const row of rows) {
+    if (row.action === "exclude") domains.add(row.domain);
+    else domains.delete(row.domain);
+  }
+  return [...domains].toSorted();
+}
+async function setExclusion(
+  projectId: string,
+  domain: string,
+  exclude: boolean,
+) {
+  const action = exclude ? ("exclude" as const) : ("restore" as const);
+  const updatedAt = new Date().toISOString();
+  await db
+    .insert(projectCompetitorRules)
+    .values({ projectId, domain, action, updatedAt })
+    .onConflictDoUpdate({
+      target: [projectCompetitorRules.projectId, projectCompetitorRules.domain],
+      set: { action, updatedAt },
+    });
+}
 async function listCompetitors(projectId: string) {
   return db
     .select()
@@ -270,6 +299,8 @@ export const ProjectContextRepository = {
   listSections,
   upsertSection,
   deleteSection,
+  excludedDomains,
+  setExclusion,
   listCompetitors,
   upsertCompetitors,
   deleteCompetitors,

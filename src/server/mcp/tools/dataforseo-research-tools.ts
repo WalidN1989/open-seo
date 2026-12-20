@@ -1,3 +1,5 @@
+import { ResearchService } from "@/server/features/research-hub/ResearchService";
+import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
 /* eslint-disable max-lines */
 import { z } from "zod";
 import {
@@ -1025,7 +1027,17 @@ export const findSerpCompetitorsTool = {
         limit: args.limit ?? 50,
         offset: args.offset,
       });
-      const excludedDomains = args.excludeDomains ?? [];
+      await ResearchService.captureCompetitors(
+        args.projectId,
+        args.keywords,
+        market.locationCode,
+        market.languageCode,
+        competitors,
+      );
+      const excludedDomains = [
+        ...(args.excludeDomains ?? []),
+        ...(await ProjectContextRepository.excludedDomains(args.projectId)),
+      ];
       const filtered =
         excludedDomains.length === 0
           ? competitors

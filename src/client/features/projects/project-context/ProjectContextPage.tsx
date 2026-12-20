@@ -71,6 +71,7 @@ export function ProjectContextPage({ projectId }: { projectId: string }) {
       <CompetitorsSection
         projectId={projectId}
         competitors={context.competitors}
+        excluded={context.excludedCompetitorDomains}
       />
 
       <KeyPagesSection projectId={projectId} keyPages={context.keyPages} />

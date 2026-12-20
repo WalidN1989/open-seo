@@ -1,4 +1,8 @@
 import {
+  searchResearchTool,
+  saveResearchTool,
+} from "@/server/mcp/tools/research-hub";
+import {
   saveReportTool,
   listReportsTool,
   getReportTool,
@@ -107,6 +111,8 @@ export const MODULE_SURFACES: readonly McpModuleSurface[] = [
 ];
 
 export const ALL_MCP_TOOLS: readonly McpToolLike[] = [
+  searchResearchTool,
+  saveResearchTool,
   saveReportTool,
   listReportsTool,
   getReportTool,

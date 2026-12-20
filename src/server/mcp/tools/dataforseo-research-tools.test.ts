@@ -1,3 +1,4 @@
+import { capture } from "./research-test-mocks";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { fetchKeywordMetricsForList as FetchKeywordMetricsForList } from "@/server/lib/dataforseo/keyword-metrics";
@@ -41,6 +42,7 @@ const usProjectRow = {
 
 describe("DataForSEO research MCP tools", () => {
   beforeEach(() => {
+    capture.mockClear();
     mocks.getProjectForOrganization.mockResolvedValue(usProjectRow);
   });
 
@@ -217,9 +219,10 @@ describe("DataForSEO research MCP tools", () => {
     expect(textContent(result)).toContain("Do you serve breakfast?");
   });
 
-  it("filters SERP competitors only by explicit excluded domains", async () => {
+  it("filters SERP competitors by project and explicit excluded domains", async () => {
     const serpCompetitors = vi.fn().mockResolvedValue([
       { domain: "directory.example", visibility: 10 },
+      { domain: "old.reddit.com", visibility: 20 },
       { domain: "competitor.example", visibility: 5 },
     ]);
 

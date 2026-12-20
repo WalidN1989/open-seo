@@ -1,3 +1,5 @@
+import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
+import { isExcluded } from "@/shared/competitorRules";
 import { and, asc, desc, eq, inArray, isNull, lte, ne } from "drizzle-orm";
 import { chunk } from "remeda";
 import { db } from "@/db";
@@ -10,7 +12,6 @@ import {
   aiSources,
   aiMatches,
   projects,
-  projectCompetitors,
 } from "@/db/schema";
 import {
   getTracker,
@@ -355,9 +356,11 @@ export const AiVisibilityRepository = {
         .where(eq(projects.id, projectId))
         .limit(1)
     )[0] ?? null,
-  listCompetitors: (projectId: string) =>
-    db
-      .select()
-      .from(projectCompetitors)
-      .where(eq(projectCompetitors.projectId, projectId)),
+  listCompetitors: async (projectId: string) => {
+    const [records, excluded] = await Promise.all([
+      ProjectContextRepository.listCompetitors(projectId),
+      ProjectContextRepository.excludedDomains(projectId),
+    ]);
+    return records.filter((r) => !isExcluded(r.domain, excluded));
+  },
 };

@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getProjectForOrganization: vi.fn(),
   listSections: vi.fn(),
   upsertSection: vi.fn(),
+  excludedDomains: async () => [],
   listCompetitors: vi.fn(),
   listKeyPages: vi.fn(),
   listResearchLog: vi.fn(),

@@ -1,3 +1,5 @@
+import { isExcluded } from "@/shared/competitorRules";
+import { AppError } from "@/server/lib/errors";
 import { ReportTemplateRepository } from "@/server/features/research-reports/repositories/ReportTemplateRepository";
 import { runBatch } from "@/db/runBatch";
 import { ProjectContextRepository } from "@/server/features/project-context/repositories/ProjectContextRepository";
@@ -34,6 +36,7 @@ type ProjectContext = {
     updatedAt: string;
     updatedBy: ContextAuthor;
   }[];
+  excludedCompetitorDomains: string[];
   competitors: {
     id: string;
     domain: string;
@@ -63,14 +66,21 @@ type ProjectContext = {
 export async function getProjectContext(
   projectId: string,
 ): Promise<ProjectContext> {
-  const [sectionRows, competitors, keyPages, researchLog, reportTemplates] =
-    await Promise.all([
-      ProjectContextRepository.listSections(projectId),
-      ProjectContextRepository.listCompetitors(projectId),
-      ProjectContextRepository.listKeyPages(projectId),
-      ProjectContextRepository.listResearchLog(projectId, RESEARCH_LOG_LIMIT),
-      ReportTemplateRepository.listTemplates(projectId),
-    ]);
+  const [
+    sectionRows,
+    competitors,
+    keyPages,
+    researchLog,
+    excludedCompetitorDomains,
+    reportTemplates,
+  ] = await Promise.all([
+    ProjectContextRepository.listSections(projectId),
+    ProjectContextRepository.listCompetitors(projectId),
+    ProjectContextRepository.listKeyPages(projectId),
+    ProjectContextRepository.listResearchLog(projectId, RESEARCH_LOG_LIMIT),
+    ProjectContextRepository.excludedDomains(projectId),
+    ReportTemplateRepository.listTemplates(projectId),
+  ]);
 
   const stored = new Map(sectionRows.map((row) => [row.key, row]));
   // Typed sections keep their declared order, which is also the order the
@@ -103,7 +113,10 @@ export async function getProjectContext(
         updatedAt: row.updatedAt,
         updatedBy: row.updatedBy,
       })),
-    competitors,
+    excludedCompetitorDomains,
+    competitors: competitors.filter(
+      (row) => !isExcluded(row.domain, excludedCompetitorDomains),
+    ),
     keyPages,
     reportTemplates: reportTemplates.map(({ name, description }) => ({
       name,
@@ -149,6 +162,18 @@ export async function applyContextUpdates(
     urls: new Set(keyPageRows.map((row) => row.url)),
   });
 
+  if (resolved.some((op) => op.kind === "upsertCompetitors")) {
+    const excluded = await ProjectContextRepository.excludedDomains(projectId);
+    for (const op of resolved)
+      if (
+        op.kind === "upsertCompetitors" &&
+        op.rows.some((row) => isExcluded(row.domain, excluded))
+      )
+        throw new AppError(
+          "VALIDATION_ERROR",
+          "Excluded competitor. Restore the domain in project settings first.",
+        );
+  }
   // One atomic batch (D1 batch / PG transaction): a mid-batch failure rolls
   // everything back, which is what lets callers retry a whole batch safely.
   await runBatch((tx) =>
@@ -256,6 +281,11 @@ export function renderProjectContextMarkdown(context: ProjectContext): string {
 
   pushSection(
     lines,
+    "Excluded domains — skip these and their subdomains in competitor research",
+    context.excludedCompetitorDomains.map((d) => "- " + d),
+  );
+  pushSection(
+    lines,
     "Competitors",
     context.competitors.map((competitor) =>
       [
@@ -320,7 +350,16 @@ export function renderProjectContextMarkdown(context: ProjectContext): string {
   return lines.join("\n");
 }
 
+async function setExclusion(
+  projectId: string,
+  domain: string,
+  exclude: boolean,
+) {
+  await ProjectContextRepository.setExclusion(projectId, domain, exclude);
+  return getProjectContext(projectId);
+}
 export const ProjectContextService = {
+  setExclusion,
   getProjectContext,
   applyContextUpdates,
   renderProjectContextMarkdown,

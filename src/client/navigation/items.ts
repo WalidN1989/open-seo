@@ -1,4 +1,5 @@
 import {
+  Database,
   BookOpen,
   MapPin,
   ChartLine,
@@ -22,6 +23,11 @@ import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
 
 const projectNavItems = [
+  {
+    to: "/p/$projectId/research" as const,
+    label: "Research Hub",
+    icon: Database,
+  },
   {
     to: "/p/$projectId/research-reports" as const,
     label: "Reports",
@@ -188,6 +194,7 @@ export function getProjectNavGroups(projectId: string, agency = false) {
         byPath("/p/$projectId/rank-tracking"),
         byPath("/p/$projectId/local-seo"),
         byPath("/p/$projectId/saved"),
+        byPath("/p/$projectId/research"),
         byPath("/p/$projectId/audit"),
       ],
     },

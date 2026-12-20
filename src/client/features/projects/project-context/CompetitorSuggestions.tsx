@@ -32,12 +32,14 @@ export function CompetitorSuggestions({
   keywords,
   pendingDomain,
   onAdd,
+  onExclude,
   onDismiss,
 }: {
   suggestions: CompetitorSuggestion[];
   keywordsUsed: number;
   keywords: string[];
   pendingDomain: string | null;
+  onExclude: (domain: string) => void;
   onAdd: (domain: string) => void;
   onDismiss: () => void;
 }) {
@@ -86,6 +88,14 @@ export function CompetitorSuggestions({
               >
                 <Plus className="size-3.5" />
                 {pendingDomain === suggestion.domain ? "Adding…" : "Add"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                disabled={pendingDomain !== null}
+                onClick={() => onExclude(suggestion.domain)}
+              >
+                Exclude
               </button>
             </li>
           ))}

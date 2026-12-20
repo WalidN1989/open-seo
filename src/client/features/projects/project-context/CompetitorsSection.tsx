@@ -1,3 +1,7 @@
+import { isExcluded } from "@/shared/competitorRules";
+import { useQueryClient } from "@tanstack/react-query";
+import { projectContextQueryKey } from "./shared";
+import { setCompetitorExclusion } from "@/serverFunctions/projectContext";
 import * as React from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2, Pencil, Plus, Radar } from "lucide-react";
@@ -24,9 +28,11 @@ import {
 export function CompetitorsSection({
   projectId,
   competitors,
+  excluded,
 }: {
   projectId: string;
   competitors: ContextCompetitor[];
+  excluded: string[];
 }) {
   const update = useContextUpdate(projectId);
   const [adding, setAdding] = React.useState(false);
@@ -38,6 +44,20 @@ export function CompetitorsSection({
   } | null>(null);
   const [addingDomain, setAddingDomain] = React.useState<string | null>(null);
 
+  const cache = useQueryClient();
+  const [excludedInput, setDomain] = React.useState("");
+  const rule = useMutation({
+    mutationFn: ({ domain, exclude }: { domain: string; exclude: boolean }) =>
+      setCompetitorExclusion({ data: { projectId, domain, exclude } }),
+    onSuccess: (context) => {
+      cache.setQueryData(projectContextQueryKey(projectId), context);
+      setDomain("");
+    },
+    onError: (error) => toast.error(getStandardErrorMessage(error)),
+    onSettled: () =>
+      cache.invalidateQueries({ queryKey: projectContextQueryKey(projectId) }),
+  });
+  const exclude = (domain: string) => rule.mutate({ domain, exclude: true });
   const suggest = useMutation({
     mutationFn: () => suggestProjectCompetitors({ data: { projectId } }),
     onSuccess: (result) => {
@@ -133,15 +153,60 @@ export function CompetitorsSection({
 
       {suggested ? (
         <CompetitorSuggestions
-          suggestions={suggested.suggestions}
+          suggestions={suggested.suggestions.filter(
+            (s) => !isExcluded(s.domain, excluded),
+          )}
+          onExclude={exclude}
           keywordsUsed={suggested.keywordsUsed}
           keywords={suggested.keywords}
-          pendingDomain={addingDomain}
+          pendingDomain={rule.isPending ? "pending" : addingDomain}
           onAdd={acceptSuggestion}
           onDismiss={() => setSuggested(null)}
         />
       ) : null}
 
+      <details className="rounded-lg border border-base-300 p-3">
+        <summary className="cursor-pointer text-sm">
+          Excluded domains ({excluded.length})
+        </summary>
+        <p className="my-2 text-xs">
+          Skip these domains and their subdomains for this project. Restore to
+          make them eligible again. Saved evidence stays available.
+        </p>
+        <div className="flex gap-2">
+          <input
+            className="input input-sm"
+            placeholder="example.com"
+            aria-label="Domain to exclude"
+            value={excludedInput}
+            onChange={(e) => setDomain(e.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={!excludedInput.trim() || rule.isPending}
+            onClick={() => exclude(excludedInput)}
+          >
+            Exclude
+          </button>
+        </div>
+        {excluded.map((d) => (
+          <div
+            key={d}
+            className="flex items-center justify-between py-1 text-sm"
+          >
+            {d}
+            <button
+              type="button"
+              className="btn btn-ghost btn-xs"
+              disabled={rule.isPending}
+              onClick={() => rule.mutate({ domain: d, exclude: false })}
+            >
+              Restore
+            </button>
+          </div>
+        ))}
+      </details>
       {adding ? (
         <div className={listClass}>
           <CompetitorForm
@@ -198,6 +263,14 @@ export function CompetitorsSection({
                   />
                 </div>
                 <RowActions>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-xs"
+                    disabled={rule.isPending}
+                    onClick={() => exclude(competitor.domain)}
+                  >
+                    Exclude
+                  </button>
                   <button
                     type="button"
                     className="btn btn-ghost btn-xs"
