@@ -29,12 +29,14 @@ function metricLine(suggestion: CompetitorSuggestion) {
 export function CompetitorSuggestions({
   suggestions,
   keywordsUsed,
+  keywords,
   pendingDomain,
   onAdd,
   onDismiss,
 }: {
   suggestions: CompetitorSuggestion[];
   keywordsUsed: number;
+  keywords: string[];
   pendingDomain: string | null;
   onAdd: (domain: string) => void;
   onDismiss: () => void;
@@ -44,8 +46,8 @@ export function CompetitorSuggestions({
       <div className="flex items-baseline justify-between gap-3">
         <p className="text-xs text-base-content/60">
           {suggestions.length === 0
-            ? `No new domains competed for your ${keywordsUsed} saved keywords.`
-            : `Domains competing for your ${keywordsUsed} saved keywords. Add the ones that are really competitors.`}
+            ? `No new domains competed for your ${keywordsUsed} project keywords.`
+            : `Domains competing for your ${keywordsUsed} project keywords. Add the ones that are really competitors.`}
         </p>
         <button
           type="button"
@@ -56,6 +58,10 @@ export function CompetitorSuggestions({
           Dismiss
         </button>
       </div>
+
+      <p className="mt-2 text-xs text-base-content/60">
+        Keywords used: {keywords.join(", ")}
+      </p>
 
       {suggestions.length > 0 ? (
         <ul className="mt-2 divide-y divide-base-300">
