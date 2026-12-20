@@ -19,6 +19,19 @@ const box = "rounded-xl border border-base-300 bg-base-100 p-5";
 const labsRow = z.object({
   row: z.object({ keywords_count: z.number(), avg_position: z.number() }),
 });
+function labsMetrics(record: Hub["records"][number]) {
+  if (
+    record.source !== "DataForSEO Labs" ||
+    record.kind !== "search" ||
+    !record.raw
+  )
+    return;
+  try {
+    return labsRow.safeParse(JSON.parse(record.raw)).data?.row;
+  } catch {
+    return undefined;
+  }
+}
 function candidates(data: Hub) {
   const domains = new Map<
     string,
@@ -49,28 +62,18 @@ function candidates(data: Hub) {
     domains.set(d, item);
   }
   for (const r of data.positions) add(r.domain, r.keyword, r.rank, "SERP");
-  for (const r of data.records)
-    if (r.domain && ["csv", "search", "capture"].includes(r.kind)) {
-      if (r.source === "DataForSEO Labs" && r.kind === "search" && r.raw) {
-        try {
-          const parsed = labsRow.safeParse(JSON.parse(r.raw));
-          if (parsed.success) {
-            if (!domains.has(r.domain))
-              add(
-                r.domain,
-                r.keyword,
-                parsed.data.row.avg_position,
-                r.summary,
-                parsed.data.row.keywords_count,
-              );
-            continue;
-          }
-        } catch {
-          /* Third-party evidence may be plain text. */
-        }
-      }
-      add(r.domain, r.keyword, null, r.summary);
-    }
+  for (const r of data.records) {
+    if (!r.domain || !["csv", "search", "capture"].includes(r.kind)) continue;
+    const metrics = labsMetrics(r);
+    if (metrics && domains.has(r.domain)) continue;
+    add(
+      r.domain,
+      r.keyword,
+      metrics?.avg_position ?? null,
+      r.summary,
+      metrics?.keywords_count,
+    );
+  }
   return Array.from(domains.entries()).toSorted(
     (a, b) =>
       (b[1].shared ?? b[1].terms.size) - (a[1].shared ?? a[1].terms.size),
