@@ -116,7 +116,7 @@ export function ResearchTable({
   go: (t: Tab, text?: string, id?: string) => void;
   suggestions: [
     string,
-    { terms: Set<string>; ranks: number[]; summary: string },
+    { terms: Set<string>; ranks: number[]; summary: string; shared?: number },
   ][];
   keywordRows: Cell[][];
   restore: (d: string) => ReactNode;
@@ -149,7 +149,7 @@ export function ResearchTable({
         .filter(([d, s]) => match(d, ...s.terms, s.summary))
         .map(([d, s]) => [
           inspect(d),
-          s.terms.size || s.summary,
+          s.shared ?? (s.terms.size || null),
           s.ranks.length
             ? (s.ranks.reduce((a, b) => a + b, 0) / s.ranks.length).toFixed(1)
             : null,

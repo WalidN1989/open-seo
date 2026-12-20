@@ -148,15 +148,22 @@ async function search(
     (r) => !r.domain || !isExcluded(r.domain, excluded),
   );
   const matches = (s: string) => s.toLowerCase().includes(text.toLowerCase());
-  const checkpoints = new Map<string, string>();
+  const checkpoints = new Map<
+    string,
+    { source: string; scope: string; through: string }
+  >();
   for (const row of history)
     if (row.coveredThrough) {
       const key = JSON.stringify([row.source, row.scope]);
       if (
         Date.parse(row.coveredThrough) >
-        Date.parse(checkpoints.get(key) ?? "1970-01-01")
+        Date.parse(checkpoints.get(key)?.through ?? "1970-01-01")
       )
-        checkpoints.set(key, row.coveredThrough);
+        checkpoints.set(key, {
+          source: row.source,
+          scope: row.scope,
+          through: row.coveredThrough,
+        });
     }
   return {
     projectId,
@@ -164,10 +171,10 @@ async function search(
     tracked: tracked
       .filter((r) => !isExcluded(r.domain, excluded))
       .map((r) => r.domain),
-    checkpoints: Array.from(checkpoints, ([key, through]) => ({
-      scope: key,
-      through,
-    })),
+    checkpoints: Array.from(checkpoints.values()),
+    savedKeywords: existing.saved
+      .filter((r) => matches(r.keyword))
+      .slice(offset, offset + 20),
     recent: history.slice(0, 10),
     total: active.length,
     records: active.slice(offset, offset + 20),

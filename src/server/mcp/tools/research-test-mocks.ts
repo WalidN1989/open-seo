@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-export const capture = vi.hoisted(() => vi.fn());
+const capture = vi.hoisted(() => vi.fn());
 vi.mock(
   "@/server/features/project-context/repositories/ProjectContextRepository",
   () => ({
@@ -10,3 +10,4 @@ vi.mock(
 vi.mock("@/server/features/research-hub/ResearchService", () => ({
   ResearchService: { captureCompetitors: capture },
 }));
+export { capture };

@@ -1,3 +1,5 @@
+import { ResearchTable, tabs, type Tab } from "./ResearchTable";
+import { z } from "zod";
 import { ResearchSidebar } from "./ResearchSidebar";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,18 +15,21 @@ import { setCompetitorExclusion } from "@/serverFunctions/projectContext";
 import { isExcluded, matchesCompetitorDomain } from "@/shared/competitorRules";
 type Hub = Awaited<ReturnType<typeof getHub>>;
 type Cell = string | number | null | ReactNode;
-import { ResearchTable, tabs, type Tab } from "./ResearchTable";
 const box = "rounded-xl border border-base-300 bg-base-100 p-5";
+const labsRow = z.object({
+  row: z.object({ keywords_count: z.number(), avg_position: z.number() }),
+});
 function candidates(data: Hub) {
   const domains = new Map<
     string,
-    { terms: Set<string>; ranks: number[]; summary: string }
+    { terms: Set<string>; ranks: number[]; summary: string; shared?: number }
   >();
   function add(
     domain: string,
     keyword: string | null,
     rank: number | null,
     summary: string,
+    shared?: number,
   ) {
     const d = domain.toLowerCase().replace(/^www\./, "");
     if (
@@ -37,6 +42,7 @@ function candidates(data: Hub) {
       terms: new Set<string>(),
       ranks: [],
       summary,
+      shared,
     };
     if (keyword) item.terms.add(keyword);
     if (rank !== null) item.ranks.push(rank);
@@ -44,10 +50,30 @@ function candidates(data: Hub) {
   }
   for (const r of data.positions) add(r.domain, r.keyword, r.rank, "SERP");
   for (const r of data.records)
-    if (r.domain && ["csv", "search", "capture"].includes(r.kind))
+    if (r.domain && ["csv", "search", "capture"].includes(r.kind)) {
+      if (r.source === "DataForSEO Labs" && r.kind === "search" && r.raw) {
+        try {
+          const parsed = labsRow.safeParse(JSON.parse(r.raw));
+          if (parsed.success) {
+            if (!domains.has(r.domain))
+              add(
+                r.domain,
+                r.keyword,
+                parsed.data.row.avg_position,
+                r.summary,
+                parsed.data.row.keywords_count,
+              );
+            continue;
+          }
+        } catch {
+          /* Third-party evidence may be plain text. */
+        }
+      }
       add(r.domain, r.keyword, null, r.summary);
+    }
   return Array.from(domains.entries()).toSorted(
-    (a, b) => b[1].terms.size - a[1].terms.size,
+    (a, b) =>
+      (b[1].shared ?? b[1].terms.size) - (a[1].shared ?? a[1].terms.size),
   );
 }
 function keywordTable(data: Hub) {
