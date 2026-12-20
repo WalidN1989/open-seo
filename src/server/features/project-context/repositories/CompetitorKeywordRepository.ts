@@ -66,7 +66,11 @@ async function listCompetitorKeywordTerms(input: {
         ),
       )
       .groupBy(researchedTerm)
-      .orderBy(desc(sql`max(${keywordMetrics.fetchedAt})`), asc(researchedTerm))
+      .orderBy(
+        desc(sql`max(${keywordMetrics.fetchedAt})`),
+        desc(sql`coalesce(max(${keywordMetrics.searchVolume}), 0)`),
+        asc(researchedTerm),
+      )
       .limit(input.limit),
   ]);
   return [

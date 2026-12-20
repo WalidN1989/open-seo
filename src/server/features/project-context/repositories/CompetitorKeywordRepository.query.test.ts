@@ -13,7 +13,7 @@ beforeAll(async () => {
   vi.doMock("@/db", () => ({ db: drizzle(client) }));
   await client.executeMultiple(`
     CREATE TABLE saved_keywords (project_id TEXT, keyword TEXT, location_code INTEGER, language_code TEXT, created_at TEXT);
-    CREATE TABLE keyword_metrics (project_id TEXT, keyword TEXT, location_code INTEGER, language_code TEXT, fetched_at TEXT);
+    CREATE TABLE keyword_metrics (project_id TEXT, keyword TEXT, location_code INTEGER, language_code TEXT, fetched_at TEXT, search_volume INTEGER DEFAULT 0);
     CREATE TABLE rank_tracking_configs (id TEXT, project_id TEXT, location_code INTEGER, language_code TEXT, is_active INTEGER);
     CREATE TABLE rank_tracking_keywords (config_id TEXT, keyword TEXT, created_at TEXT);
   `);
@@ -27,7 +27,7 @@ beforeEach(async () => {
 });
 it("uses Bris2Syd's researched removalist without requiring saved or tracked keywords", async () => {
   await client.execute({
-    sql: "INSERT INTO keyword_metrics VALUES (?, 'removalist', 2036, 'en', '2026-12-20')",
+    sql: "INSERT INTO keyword_metrics (project_id, keyword, location_code, language_code, fetched_at) VALUES (?, 'removalist', 2036, 'en', '2026-12-20')",
     args: [projectId],
   });
   expect(await repository.listCompetitorKeywordTerms(input)).toEqual([
@@ -48,7 +48,7 @@ it("combines sources with priority, deduplication, project/market isolation and 
       ('active', 'interstate removals', '2026-12-19'), ('foreign', 'foreign tracked', '2026-12-20'),
       ('inactive', 'inactive', '2026-12-20'), ('country', 'wrong country', '2026-12-20'),
       ('language', 'wrong language', '2026-12-20');
-    INSERT INTO keyword_metrics VALUES ('${projectId}', 'removalist', 2036, 'en', '2026-12-20'),
+    INSERT INTO keyword_metrics (project_id, keyword, location_code, language_code, fetched_at) VALUES ('${projectId}', 'removalist', 2036, 'en', '2026-12-20'),
       ('${projectId}', 'moving company', 2036, 'en', '2026-12-20'),
       ('foreign', 'foreign researched', 2036, 'en', '2026-12-20'),
       ('${projectId}', 'wrong country', 2840, 'en', '2026-12-20'),
@@ -65,4 +65,20 @@ it("combines sources with priority, deduplication, project/market isolation and 
 });
 it("returns no seeds only when all eligible sources are empty", async () => {
   expect(await repository.listCompetitorKeywordTerms(input)).toEqual([]);
+});
+
+it("keeps removalist ahead of low-demand terms from the same 150-result research run", async () => {
+  for (let i = 0; i < 25; i++) {
+    await client.execute({
+      sql: "INSERT INTO keyword_metrics VALUES (?, ?, 2036, 'en', '2026-12-20', 10)",
+      args: [projectId, `aaa term ${i}`],
+    });
+  }
+  await client.execute({
+    sql: "INSERT INTO keyword_metrics VALUES (?, 'removalist', 2036, 'en', '2026-12-20', 14800)",
+    args: [projectId],
+  });
+  const keywords = await repository.listCompetitorKeywordTerms(input);
+  expect(keywords).toHaveLength(20);
+  expect(keywords[0]).toBe("removalist");
 });
